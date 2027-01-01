@@ -30,6 +30,15 @@ and pcre2-sys, every version downloaded bundles a library version with
 advisories. (Whether a build compiles the bundled copy depends on features
 and on the system; see below.)
 
+On the Cargo.lock files of some well-known projects (lockfile mode,
+2027-01-01; whether each bundled copy is compiled depends on the project's
+features and the build machine): cargo's lists curl-sys with curl 8.21.0
+(47 libcurl advisories) and openssl-src with OpenSSL 3.6.3 (24), ripgrep's
+pcre2-sys with PCRE2 10.46 (6), nushell's curl-sys with curl 8.18.0 (70),
+zed's libsqlite3-sys with SQLite 3.46.0 (19; compiled only with the
+`bundled` feature). RustSec/OSV lists no advisory for the first four crate
+versions and one for libsqlite3-sys 0.30.1.
+
 ## On `main` so far
 
 - `data/crates.tsv`: 21 bundling crates (curl-sys, openssl-src, libgit2-sys,
