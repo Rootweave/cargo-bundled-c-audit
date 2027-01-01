@@ -9,7 +9,8 @@ OSV records (https://curl.se/docs/vuln.json; those that affect only the curl too
 (https://www.sqlite.org/cves.html: affected when older than the fixed version); other libraries are listed without
 advisories until their source is added (the index says "unknown", never "none", for them).
 
-index.tsv columns: crate, crate version, library, library version, advisory source, advisory ids (comma separated)."""
+index.tsv columns: crate, crate version, library, library version, advisory source, advisory ids (comma separated),
+end of life of the bundled library's line when it has passed (OpenSSL branches, from endoflife.date)."""
 
 from __future__ import annotations
 
@@ -185,6 +186,15 @@ def _nvd_cves(name: str, cache: dict, pause: float) -> list[dict]:
     return items
 
 
+def openssl_end_of_life() -> dict[str, str]:
+    """OpenSSL branch (e.g. "1.1.1", "3.0") -> end-of-life date, from https://endoflife.date/api/openssl.json."""
+    out = {}
+    for c in json.loads(get("https://endoflife.date/api/openssl.json")):
+        if isinstance(c.get("eol"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c["eol"]):
+            out[str(c["cycle"])] = c["eol"]
+    return out
+
+
 def curl_advisories() -> list[dict]:
     return json.loads(get("https://curl.se/docs/vuln.json"))
 
@@ -196,6 +206,8 @@ def main(argv: list[str]) -> int:
                     if l.strip() and not l.startswith("#")}
     curl = curl_advisories()
     sqlite = sqlite_advisories()
+    openssl_eol = openssl_end_of_life()
+    today = time.strftime("%Y-%m-%d", time.gmtime())
     nvd_path = os.path.join(cache, "nvd-cache.json")
     nvd_cache: dict = json.load(open(nvd_path)) if os.path.exists(nvd_path) else {}
     # Per-version entries of an older cache format are of no use now.
@@ -235,12 +247,19 @@ def main(argv: list[str]) -> int:
             else:
                 ids, source = [], "unknown"
             ids = [i for i in ids if (crate, i) not in not_compiled]
-            out.append("\t".join([crate, num, library, bundled, source, ",".join(ids)]))
+            # End of life of the bundled library's line (its later fixes are not assessed for it), where known.
+            eol = ""
+            if library == "openssl":
+                branch = bundled if bundled.startswith(("1.0.", "1.1.")) else ".".join(bundled.split(".")[:2])
+                branch = re.sub(r"[a-z]$", "", branch)
+                if openssl_eol.get(branch, "9999") <= today:
+                    eol = openssl_eol[branch]
+            out.append("\t".join([crate, num, library, bundled, source, ",".join(ids), eol]))
         print(f"{crate}: {sum(1 for o in out if o.startswith(crate + chr(9)))} versions", flush=True)
     with open(nvd_path, "w") as f:
         json.dump(nvd_cache, f)
     with open(os.path.join(ROOT, "data", "index.tsv"), "w", encoding="utf-8") as f:
-        f.write("# crate\tversion\tlibrary\tlibrary_version\tadvisory_source\tadvisories\n")
+        f.write("# crate\tversion\tlibrary\tlibrary_version\tadvisory_source\tadvisories\tend_of_life\n")
         f.write("".join(line + "\n" for line in sorted(out)))
     print(f"{len(out)} crate versions, {failures} failed")
     return 1 if failures else 0

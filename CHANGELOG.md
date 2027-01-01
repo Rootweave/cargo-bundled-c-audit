@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- End of life of the bundled OpenSSL branch (endoflife.date), shown per finding: its later fixes are not assessed.
 - data/not-compiled.tsv: advisories of parts a crate does not compile (libz-sys: MiniZip, untgz), checked against
   build.rs, left out.
 - Oracle check of the NVD matching against RustSec's openssl-src advisories (scripts/measure_openssl_oracle.py).

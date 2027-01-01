@@ -107,7 +107,7 @@ fn main() -> ExitCode {
             .iter()
             .map(|f| {
                 format!(
-                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"compiled\":{},\"bundled_copy_compiled\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
+                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"compiled\":{},\"bundled_copy_compiled\":{},\"end_of_life\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
                     quote(&f.package.name),
                     quote(&f.package.version),
                     quote(&f.entry.library),
@@ -117,6 +117,7 @@ fn main() -> ExitCode {
                         None => "null".into(),
                     },
                     quote(idx.condition(&f.package.name).unwrap_or("")),
+                    f.entry.end_of_life.as_deref().map(quote).unwrap_or_else(|| "null".into()),
                     quote(&f.entry.source),
                     f.entry.advisories.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
                 )
@@ -134,6 +135,9 @@ fn main() -> ExitCode {
                 format!("{} advisories ({}): {}", e.advisories.len(), e.source, e.advisories.join(", "))
             };
             println!("{} {} bundles {} {}: {}", f.package.name, f.package.version, e.library, e.library_version, what);
+            if let Some(eol) = &e.end_of_life {
+                println!("  {} {} reached its end of life on {eol}: fixes released since are not assessed for it", e.library, e.library_version);
+            }
             match f.compiled {
                 Some(c) => println!("  compiled in this build: {}", compiled_word(c)),
                 None => {

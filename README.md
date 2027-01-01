@@ -64,9 +64,10 @@ expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-201
   the bundled copy is compiled when pkg-config finds no system expat
 ```
 
-The index is rebuilt daily (`.github/workflows/data.yml`). Next: end-of-life
-flags for bundled library lines (their later fixes are not assessed),
-more crates
+A bundled OpenSSL whose branch is past its end of life (78 of 90
+openssl-src versions; dates from endoflife.date) is flagged: fixes released
+since are not assessed for it. The index is rebuilt daily
+(`.github/workflows/data.yml`). Next: more crates
 (libssh2-sys with its development snapshot, lua-src with five Lua versions,
 ...), and updating the index without a new release.
 

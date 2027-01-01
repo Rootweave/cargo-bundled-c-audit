@@ -9,6 +9,8 @@ pub struct Entry {
     pub library_version: String,
     pub source: String,
     pub advisories: Vec<String>,
+    /// The end of life of the bundled library's line, when it has passed (its later fixes are not assessed for it).
+    pub end_of_life: Option<String>,
 }
 
 pub struct Index {
@@ -43,13 +45,14 @@ impl Index {
                 continue;
             }
             let f: Vec<&str> = line.split('\t').collect();
-            if f.len() != 6 {
+            if f.len() < 6 {
                 continue;
             }
+            let end_of_life = f.get(6).filter(|s| !s.is_empty()).map(|s| s.to_string());
             let advisories = f[5].split(',').filter(|s| !s.is_empty()).map(String::from).collect();
             by.insert(
                 (f[0].to_string(), f[1].to_string()),
-                Entry { library: f[2].into(), library_version: f[3].into(), source: f[4].into(), advisories },
+                Entry { library: f[2].into(), library_version: f[3].into(), source: f[4].into(), advisories, end_of_life },
             );
         }
         Index { by, conditions: HashMap::new(), rules: HashMap::new() }

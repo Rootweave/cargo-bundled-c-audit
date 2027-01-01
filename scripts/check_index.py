@@ -3,7 +3,7 @@ Usage: python3 -I scripts/check_index.py data/index.tsv"""
 import re
 import sys
 
-LINE = re.compile(r"[A-Za-z0-9_-]+\t[A-Za-z0-9.+_-]+\t[a-z0-9_-]+\t[0-9A-Za-z._-]+\t(?:unknown|NVD|curl\.se/docs/vuln\.json|sqlite\.org/cves\.html)\t(?:[A-Z0-9-]+(?:,[A-Z0-9-]+)*)?")
+LINE = re.compile(r"[A-Za-z0-9_-]+\t[A-Za-z0-9.+_-]+\t[a-z0-9_-]+\t[0-9A-Za-z._-]+\t(?:unknown|NVD|curl\.se/docs/vuln\.json|sqlite\.org/cves\.html)\t(?:[A-Z0-9-]+(?:,[A-Z0-9-]+)*)?(?:\t(?:\d{4}-\d{2}-\d{2})?)?")
 
 
 def main(path: str) -> int:
