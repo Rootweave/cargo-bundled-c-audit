@@ -14,6 +14,7 @@ end of life of the bundled library's line when it has passed (OpenSSL branches, 
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
@@ -67,16 +68,39 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
         os.replace(local + ".tmp", local)
         time.sleep(1)  # a polite pace towards static.crates.io
     with tarfile.open(local, mode="r:gz") as t:
+        found = _search(t, path_re, ver_re)
+        if found:
+            return found
         members = t.getmembers()
-        # A version without any C/C++ source does not bundle the library (it links a system one).
-        if not any(m.isfile() and re.search(r"\.(?:c|cc|cpp|cxx)$", m.name) for m in members):
-            return NOT_BUNDLED
+        # Sources shipped as a tarball inside the crate (older libusb1-sys: libusb/libusb-1.0.2x.tar.gz).
         for m in members:
-            if m.isfile() and re.search(path_re, m.name):
-                text = t.extractfile(m).read().decode("utf-8", "replace")  # type: ignore[union-attr]
-                mm = re.search(ver_re, text)
-                if mm:
-                    return ".".join(mm.groups())
+            if m.isfile() and m.name.endswith((".tar.gz", ".tgz")) and m.size < 64 * 1024 * 1024:
+                inner = t.extractfile(m)
+                if inner is None:
+                    continue
+                try:
+                    with tarfile.open(fileobj=io.BytesIO(inner.read()), mode="r:gz") as nested:
+                        found = _search(nested, r"(?:^|/)" + path_re.rsplit("/", 1)[-1], ver_re)
+                except tarfile.TarError:
+                    continue
+                if found:
+                    return found
+        # A version without any C/C++ source (nor a source tarball) does not bundle the library.
+        if not any(m.isfile() and re.search(r"\.(?:c|cc|cpp|cxx)$|\.tar\.gz$|\.tgz$", m.name) for m in members):
+            return NOT_BUNDLED
+    return None
+
+
+def _search(t: tarfile.TarFile, path_re: str, ver_re: str) -> str | None:
+    """The version from the first file matching path_re whose text matches ver_re (groups joined by ".")."""
+    for m in t.getmembers():
+        if m.isfile() and re.search(path_re, m.name) and m.size < 16 * 1024 * 1024:
+            f = t.extractfile(m)
+            if f is None:
+                continue
+            mm = re.search(ver_re, f.read().decode("utf-8", "replace"), re.M)
+            if mm:
+                return ".".join(mm.groups())
     return None
 
 

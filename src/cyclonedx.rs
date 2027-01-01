@@ -60,8 +60,10 @@ pub fn augment(doc: &mut Value, bundled: &[Bundled], libs: &HashMap<String, Libr
     let with_props = spec_at_least(doc, 1, 3);
     let mut vulns: Vec<(String, String, String)> = Vec::new(); // (id, source, ref)
     let mut added = 0;
+    let mut refs = std::collections::HashSet::new();
+    collect_refs(doc, &mut refs, 0);
     if let Some(cs) = doc.get_mut("components") {
-        walk(cs, &by, libs, with_props, &mut vulns, &mut added, 0);
+        walk(cs, &by, libs, with_props, &mut vulns, &mut added, &mut refs, 0);
     }
     if !vulns.is_empty() && spec_at_least(doc, 1, 4) {
         let existing = doc.as_object_mut().unwrap().entry("vulnerabilities").or_insert_with(|| json!([]));
@@ -88,6 +90,19 @@ pub fn augment(doc: &mut Value, bundled: &[Bundled], libs: &HashMap<String, Libr
     added
 }
 
+/// Every bom-ref already in the document.
+fn collect_refs(v: &Value, out: &mut std::collections::HashSet<String>, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    for c in v["components"].as_array().into_iter().flatten() {
+        if let Some(r) = c["bom-ref"].as_str() {
+            out.insert(r.to_string());
+        }
+        collect_refs(c, out, depth + 1);
+    }
+}
+
 /// Deepest nesting of components followed (SBOMs from cargo-cyclonedx are flat or shallow).
 const MAX_DEPTH: usize = 64;
 
@@ -99,6 +114,7 @@ fn walk(
     with_props: bool,
     vulns: &mut Vec<(String, String, String)>,
     added: &mut usize,
+    refs: &mut std::collections::HashSet<String>,
     depth: usize,
 ) {
     if depth > MAX_DEPTH {
@@ -108,14 +124,26 @@ fn walk(
     for comp in items.iter_mut() {
         // The components that were there before (not the ones added here) are walked further.
         if let Some(cs) = comp.get_mut("components") {
-            walk(cs, by, libs, with_props, vulns, added, depth + 1);
+            walk(cs, by, libs, with_props, vulns, added, refs, depth + 1);
         }
         let Some((name, version)) = cargo_purl(comp) else { continue };
         let Some(list) = by.get(&(name.as_str(), version.as_str())) else { continue };
-        let parent_ref = comp["bom-ref"].as_str().map(String::from).unwrap_or_else(|| format!("pkg:cargo/{name}@{version}"));
-        if comp.get("bom-ref").is_none() {
-            comp["bom-ref"] = json!(parent_ref);
-        }
+        let parent_ref = match comp["bom-ref"].as_str() {
+            Some(r) => r.to_string(),
+            None => {
+                // A new bom-ref, unique in the document (two components can share a cargo purl).
+                let base = format!("pkg:cargo/{name}@{version}");
+                let mut r = base.clone();
+                let mut n = 2;
+                while refs.contains(&r) {
+                    r = format!("{base}#{n}");
+                    n += 1;
+                }
+                refs.insert(r.clone());
+                comp["bom-ref"] = json!(r);
+                r
+            }
+        };
         if comp.get("components").map(|c| !c.is_array()).unwrap_or(false) {
             continue;
         }
@@ -126,7 +154,7 @@ fn walk(
             let lib = libs.get(b.library);
             let purl_name = lib.map(|l| l.purl_name.as_str()).unwrap_or(b.library);
             let bom_ref = format!("{parent_ref}#bundled:{purl_name}@{}", b.library_version);
-            if arr.iter().any(|c| c["bom-ref"].as_str() == Some(bom_ref.as_str())) {
+            if arr.iter().any(|c| c["bom-ref"].as_str() == Some(bom_ref.as_str())) || !refs.insert(bom_ref.clone()) {
                 continue;
             }
             let mut c = json!({
@@ -167,6 +195,11 @@ mod tests {
         assert_eq!(doc["vulnerabilities"].as_array().unwrap().len(), 2);
         // Twice: nothing new.
         assert_eq!(augment(&mut doc, &b, &libs), 0);
+        // Two components with the same purl and no bom-ref get distinct refs.
+        let mut two = json!({"bomFormat": "CycloneDX", "specVersion": "1.6", "components": [
+            {"purl": "pkg:cargo/curl-sys@0.4.91+curl-8.22.0"}, {"purl": "pkg:cargo/curl-sys@0.4.91+curl-8.22.0"}]});
+        assert_eq!(augment(&mut two, &b, &libs), 2);
+        assert_ne!(two["components"][0]["bom-ref"], two["components"][1]["bom-ref"]);
         assert_eq!(doc["vulnerabilities"].as_array().unwrap().len(), 2);
         // CycloneDX 1.3: no vulnerabilities.
         let mut old = json!({"bomFormat": "CycloneDX", "specVersion": "1.3", "components": [{"purl": "pkg:cargo/curl-sys@0.4.91+curl-8.22.0"}]});

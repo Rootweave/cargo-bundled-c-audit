@@ -44,7 +44,13 @@
 - CVEs NVD has not analysed yet have no configurations and are not matched until NVD adds them.
 - NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile
   count unless listed in `data/not-compiled.tsv`.
-- libssh2-sys bundles development snapshots (1.11.2_DEV): matched as a pre-release of that version, so CVEs fixed in
-  that release count (the snapshot may already have the fix).
+- libssh2-sys: the version comes from libssh2's RELEASE-NOTES (the header's `_DEV` string lags behind releases); a
+  snapshot taken after a release is matched as that release.
+- curl-sys versions without build metadata bundle curl snapshots (`7.66.0-DEV`): matched as a pre-release of that
+  version, so CVEs fixed in that release count.
+- Sources shipped as a tarball inside the crate (older libusb1-sys) are read from the tarball. Sources downloaded at
+  build time (sdl2-sys before 0.35 with `bundled`) are not in the index.
+- 6 crate versions have no readable bundled version (libnghttp2-sys 0.1.0-0.1.3 keep it in build.rs, two early
+  onig_sys); the CLI says so.
 - Not handled yet: lua-src (five Lua versions chosen
   by the depending crate).

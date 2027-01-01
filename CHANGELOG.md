@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Review 2: curl -DEV snapshots as pre-releases, libssh2 version from RELEASE-NOTES, older libssh2/libusb layouts
+  (source tarballs inside the crate read), unique bom-refs, lockfile mode uses each crate's default (copies off by
+  default neither count nor go into SBOMs).
 - hdf5-src (hdf5-src 0.8.1 bundles HDF5 1.10.7: 63 CVEs in NVD), sdl2-sys, libusb1-sys.
 - libssh2-sys (development snapshots matched as pre-releases of the coming version).
 - `--cyclonedx IN OUT`: bundled C libraries added to a CycloneDX SBOM (CPE, pkg:generic purl, vulnerabilities);

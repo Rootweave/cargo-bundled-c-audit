@@ -104,7 +104,9 @@ fn main() -> ExitCode {
                 let fs = f.get(&(p.name.clone(), p.version.clone()))?;
                 features::evaluate(idx.rule(&p.name)?, fs)
             });
-            Some(Finding { package: p, entry: e, compiled })
+            // Without features (lockfile mode): the crate's default (its rule with no features) decides what counts.
+            let default_compiled = idx.rule(&p.name).and_then(|r| features::evaluate(r, &Default::default()));
+            Some(Finding { package: p, entry: e, compiled, default_compiled })
         })
         .collect();
     if let Some((input, output)) = &cdx {
@@ -121,7 +123,7 @@ fn main() -> ExitCode {
         }
         let bundled: Vec<cyclonedx::Bundled> = findings
             .iter()
-            .filter(|f| f.entry.library_version != "unknown" && !matches!(f.compiled, Some(Compiled::No) | Some(Compiled::OtherLibrary)))
+            .filter(|f| f.entry.library_version != "unknown" && f.counts())
             .map(|f| cyclonedx::Bundled {
                 crate_name: &f.package.name,
                 crate_version: &f.package.version,
@@ -139,7 +141,7 @@ fn main() -> ExitCode {
         }
         eprintln!("{output}: {added} bundled C libraries added");
     }
-    let counts = |f: &&Finding| !f.entry.advisories.is_empty() && !matches!(f.compiled, Some(Compiled::No) | Some(Compiled::OtherLibrary));
+    let counts = |f: &&Finding| !f.entry.advisories.is_empty() && f.counts();
     let with_advisories = findings.iter().filter(counts).count();
     if json {
         let items: Vec<String> = findings
@@ -217,6 +219,15 @@ struct Finding<'a> {
     entry: &'a index::Entry,
     /// From the package's features (None without cargo metadata).
     compiled: Option<Compiled>,
+    /// The rule's answer without any feature, used when `compiled` is unknown.
+    default_compiled: Option<Compiled>,
+}
+
+impl Finding<'_> {
+    /// Whether the bundled copy is (or may be) compiled: from the features, else from the crate's default.
+    fn counts(&self) -> bool {
+        !matches!(self.compiled.or(self.default_compiled), Some(Compiled::No) | Some(Compiled::OtherLibrary))
+    }
 }
 
 fn compiled_word(c: Compiled) -> &'static str {
