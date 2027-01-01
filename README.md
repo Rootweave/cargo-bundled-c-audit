@@ -81,7 +81,6 @@ versions and one for libsqlite3-sys 0.30.1.
   `--json` (per finding: crate, version, library,
   library_version, compiled, counts, bundled_copy_compiled, end_of_life,
   advisory_source, advisories).
-
 - `--cyclonedx IN OUT`: a CycloneDX JSON SBOM (e.g. from cargo-cyclonedx)
   written back with each bundled C library as a component nested under its
   `-sys` crate (CPE and `pkg:generic` purl) and its advisories as
@@ -98,15 +97,15 @@ expat-sys 2.1.6, excerpt):
 curl-sys 0.4.91+curl-8.22.0 bundles curl 8.22.0: 35 advisories (curl.se/docs/vuln.json): CURL-CVE-2026-107928, ...
   the bundled copy is compiled with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)
 libsqlite3-sys 0.41.0 bundles sqlite 3.55.0: no advisories (sqlite.org/cves.html)
-  the bundled copy is compiled with the bundled (or, on Windows, bundled-windows) feature
+  the bundled copy is compiled with the bundled (or, on Windows, bundled-windows) feature; bundled-sqlcipher compiles SQLCipher instead
 expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-2013-0340, ...
   the bundled copy is compiled when pkg-config finds no system expat
 ```
 
 A bundled OpenSSL whose branch is past its end of life (dates from
 endoflife.date) is flagged: public fixes stopped then. The index is rebuilt daily
-(`.github/workflows/data.yml`). Next: more crates
-(...), and updating the index without a new release.
+(`.github/workflows/data.yml`). Next: more bundling crates, and a way to use
+the daily index without a new release.
 
 Design: [docs/design.md](docs/design.md). Why, who needs it, and what exists today: [docs/why.md](docs/why.md).
 
