@@ -2,5 +2,8 @@
 
 ## Unreleased
 
+- When each crate compiles its bundled copy (crates.tsv, from the build scripts), shown per finding; SQLite
+  advisories from sqlite.org/cves.html; NVD advisories (vulnerable configurations of the library itself) for expat,
+  FreeType, zlib, libgit2, zstd, bzip2, libheif, OpenSSL.
 - Crate table (data/crates.tsv), index builder (scripts/build_index.py: bundled versions from build metadata or
   headers; curl advisories from curl.se, libcurl only), CLI reading Cargo.lock (text/JSON, exit 0/1/2).

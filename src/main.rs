@@ -69,11 +69,12 @@ fn main() -> ExitCode {
             .iter()
             .map(|(p, e)| {
                 format!(
-                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
+                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"bundled_copy_compiled\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
                     quote(&p.name),
                     quote(&p.version),
                     quote(&e.library),
                     quote(&e.library_version),
+                    quote(idx.condition(&p.name).unwrap_or("")),
                     quote(&e.source),
                     e.advisories.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
                 )
@@ -90,6 +91,9 @@ fn main() -> ExitCode {
                 format!("{} advisories ({}): {}", e.advisories.len(), e.source, e.advisories.join(", "))
             };
             println!("{} {} bundles {} {}: {}", p.name, p.version, e.library, e.library_version, what);
+            if let Some(c) = idx.condition(&p.name) {
+                println!("  the bundled copy is compiled {c}");
+            }
         }
         println!(
             "{} packages in {}; {} bundle a C library the index knows; {} with advisories.",

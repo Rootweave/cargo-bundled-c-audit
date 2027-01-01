@@ -5,20 +5,21 @@ Usage: python3 -I scripts/build_index.py [--cache DIR]
 
 Bundled versions: from the crate version's build metadata ("0.4.91+curl-8.22.0") or from the library's header inside
 the .crate file (downloaded from static.crates.io once, kept in the cache, one second apart). Advisories: curl's own
-OSV records (https://curl.se/docs/vuln.json; those that affect only the curl tool left out); other libraries are listed without advisories until their source is
-added (the index says "unknown", never "none", for them).
+OSV records (https://curl.se/docs/vuln.json; those that affect only the curl tool left out), SQLite's list
+(https://www.sqlite.org/cves.html: affected when older than the fixed version); other libraries are listed without
+advisories until their source is added (the index says "unknown", never "none", for them).
 
 index.tsv columns: crate, crate version, library, library version, advisory source, advisory ids (comma separated)."""
 
 from __future__ import annotations
 
-import io
 import json
 import os
 import re
 import sys
 import tarfile
 import time
+import urllib.parse
 import urllib.request
 
 UA = {"User-Agent": "cargo-bundled-c-audit-build"}
@@ -34,7 +35,7 @@ def table() -> list[tuple[str, str, str, str]]:
     rows = []
     for line in open(os.path.join(ROOT, "data", "crates.tsv"), encoding="utf-8"):
         if line.strip() and not line.startswith("#"):
-            crate, library, rule, arg = line.rstrip("\n").split("\t")
+            crate, library, rule, arg = line.rstrip("\n").split("\t")[:4]
             rows.append((crate, library, rule, arg))
     return rows
 
@@ -80,6 +81,82 @@ def semver_affected(version: str, ranges: list[dict]) -> bool:
     return False
 
 
+def sqlite_advisories() -> list[tuple[str, str]]:
+    """(CVE id, first fixed version) from SQLite's own list (https://www.sqlite.org/cves.html); rows without a fixed
+    version (disputed, not a bug in SQLite) are left out."""
+    import html
+    text = get("https://www.sqlite.org/cves.html").decode("utf-8", "replace")
+    out = []
+    for row in re.findall(r"<tr><td valign='top'>(.*?)</tr>", text, re.S):
+        cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", "<td>" + row, re.S)]
+        if len(cells) >= 2 and re.fullmatch(r"CVE-\d{4}-\d+", cells[0]):
+            m = re.match(r"(\d+\.\d+\.\d+)", cells[1])
+            if m:
+                out.append((cells[0], m.group(1)))
+    if len(out) < 10:
+        raise RuntimeError("sqlite.org/cves.html: fewer rows than expected (page changed?)")
+    return out
+
+
+#: NVD's names for the libraries (vendor:product; several where NVD uses more than one).
+NVD_NAMES = {
+    "expat": ["libexpat:expat"],
+    "freetype": ["freetype:freetype", "freetype:freetype2"],
+    "zlib": ["zlib:zlib", "gnu:zlib"],
+    "libgit2": ["libgit2:libgit2"],
+    "zstd": ["facebook:zstandard"],
+    "bzip2": ["bzip2_project:bzip2", "bzip:bzip2"],
+    "libheif": ["struktur:libheif"],
+    "openssl": ["openssl:openssl"],
+}
+
+
+def _cpe_version_in(match: dict, version: str) -> bool:
+    """A cpeMatch of NVD configurations: an exact version in the criteria, or the version range bounds."""
+    crit_version = match["criteria"].split(":")[5]
+    bounds = [match.get(k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")]
+    if crit_version not in ("*", "-") and not any(bounds):
+        return crit_version == version
+    v = key(version)
+    if match.get("versionStartIncluding") and v < key(match["versionStartIncluding"]):
+        return False
+    if match.get("versionStartExcluding") and v <= key(match["versionStartExcluding"]):
+        return False
+    if match.get("versionEndIncluding") and v > key(match["versionEndIncluding"]):
+        return False
+    if match.get("versionEndExcluding") and v >= key(match["versionEndExcluding"]):
+        return False
+    return crit_version in ("*", "-") or crit_version == version
+
+
+def nvd_advisories(library: str, version: str, cache: dict, pause: float = 6.5) -> list[str]:
+    """CVEs whose NVD configurations mark library@version vulnerable (vulnerable=true matches of the library's own
+    name and version; "running with" platform entries do not count). Answers are cached per (name, version)."""
+    ids: set[str] = set()
+    for name in NVD_NAMES[library]:
+        ck = f"{name}:{version}"
+        if ck not in cache:
+            url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" + urllib.parse.urlencode(
+                {"virtualMatchString": f"cpe:2.3:a:{name}:{version}", "resultsPerPage": 2000})
+            for attempt in range(4):
+                try:
+                    cache[ck] = json.loads(get(url)).get("vulnerabilities", [])
+                    break
+                except Exception:  # noqa: BLE001 - NVD rate limits (403/503): wait and retry
+                    time.sleep(30 * (attempt + 1))
+            else:
+                raise RuntimeError(f"NVD did not answer for {ck}")
+            time.sleep(pause)  # NVD asks for at most 5 requests per 30 s without an API key
+        for item in cache[ck]:
+            cve = item["cve"]
+            for conf in cve.get("configurations", []):
+                for node in conf.get("nodes", []):
+                    for m in node.get("cpeMatch", []):
+                        if m.get("vulnerable") and ":".join(m["criteria"].split(":")[3:5]) == name and _cpe_version_in(m, version):
+                            ids.add(cve["id"])
+    return sorted(ids)
+
+
 def curl_advisories() -> list[dict]:
     return json.loads(get("https://curl.se/docs/vuln.json"))
 
@@ -88,6 +165,9 @@ def main(argv: list[str]) -> int:
     cache = argv[argv.index("--cache") + 1] if "--cache" in argv else os.path.join(ROOT, "work", "crates")
     os.makedirs(cache, exist_ok=True)
     curl = curl_advisories()
+    sqlite = sqlite_advisories()
+    nvd_path = os.path.join(cache, "nvd-cache.json")
+    nvd_cache: dict = json.load(open(nvd_path)) if os.path.exists(nvd_path) else {}
     out = []
     failures = 0
     for crate, library, rule, arg in table():
@@ -114,10 +194,18 @@ def main(argv: list[str]) -> int:
                              if (x.get("database_specific") or {}).get("affects") != "tool"
                              and any(semver_affected(bundled, a.get("ranges", [])) for a in x.get("affected", [])))
                 source = "curl.se/docs/vuln.json"
+            elif library in NVD_NAMES:
+                ids = nvd_advisories(library, bundled, nvd_cache)
+                source = "NVD"
+            elif library == "sqlite":
+                ids = sorted(cve for cve, fixed in sqlite if key(bundled) < key(fixed))
+                source = "sqlite.org/cves.html"
             else:
                 ids, source = [], "unknown"
             out.append("\t".join([crate, num, library, bundled, source, ",".join(ids)]))
         print(f"{crate}: {sum(1 for o in out if o.startswith(crate + chr(9)))} versions", flush=True)
+    with open(nvd_path, "w") as f:
+        json.dump(nvd_cache, f)
     with open(os.path.join(ROOT, "data", "index.tsv"), "w", encoding="utf-8") as f:
         f.write("# crate\tversion\tlibrary\tlibrary_version\tadvisory_source\tadvisories\n")
         f.write("".join(line + "\n" for line in sorted(out)))

@@ -13,11 +13,20 @@ pub struct Entry {
 
 pub struct Index {
     by: HashMap<(String, String), Entry>,
+    /// Per crate: when its build script compiles the bundled copy (data/crates.tsv).
+    conditions: HashMap<String, String>,
 }
 
 impl Index {
     pub fn shipped() -> Index {
-        Index::parse(include_str!("../data/index.tsv"))
+        let mut idx = Index::parse(include_str!("../data/index.tsv"));
+        idx.conditions = conditions(include_str!("../data/crates.tsv"));
+        idx
+    }
+
+    /// When the crate compiles its bundled copy, if known.
+    pub fn condition(&self, name: &str) -> Option<&str> {
+        self.conditions.get(name).map(String::as_str)
     }
 
     pub fn parse(text: &str) -> Index {
@@ -36,12 +45,23 @@ impl Index {
                 Entry { library: f[2].into(), library_version: f[3].into(), source: f[4].into(), advisories },
             );
         }
-        Index { by }
+        Index { by, conditions: HashMap::new() }
     }
 
     pub fn get(&self, name: &str, version: &str) -> Option<&Entry> {
         self.by.get(&(name.to_string(), version.to_string()))
     }
+}
+
+/// crate -> bundled_copy_compiled (the fifth column of data/crates.tsv).
+fn conditions(text: &str) -> HashMap<String, String> {
+    text.lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            (f.len() >= 5).then(|| (f[0].to_string(), f[4].to_string()))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -55,5 +75,14 @@ mod tests {
         assert_eq!((e.library.as_str(), e.advisories.len()), ("curl", 2));
         assert!(idx.get("libsqlite3-sys", "0.41.0").unwrap().advisories.is_empty());
         assert!(idx.get("curl-sys", "0.4.90").is_none());
+    }
+
+    #[test]
+    fn shipped_table_has_a_condition_for_every_crate() {
+        let idx = Index::shipped();
+        for line in include_str!("../data/crates.tsv").lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+            let name = line.split('\t').next().unwrap();
+            assert!(idx.condition(name).is_some(), "{name}");
+        }
     }
 }
