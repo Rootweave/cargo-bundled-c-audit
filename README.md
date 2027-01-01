@@ -31,8 +31,10 @@ records) and NVD.
   library is found).
 - `scripts/build_index.py`: `data/index.tsv`, crate version -> bundled
   library version -> advisories, from curl's own OSV records (libcurl only),
-  SQLite's CVE list, and NVD (configurations that mark the library version
-  itself vulnerable) for the others.
+  SQLite's CVE list, and NVD for the others (all CVEs of the library's NVD
+  names, then the version ranges of the configurations that mark the
+  library itself vulnerable, evaluated here - NVD's own version match skips
+  ranges).
 - `cargo run -- --lockfile path/to/Cargo.lock [--json]`: the bundling crates
   in a lockfile, their bundled versions, when the bundled copy is compiled,
   and the advisories.
