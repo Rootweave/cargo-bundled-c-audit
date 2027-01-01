@@ -96,17 +96,30 @@ fn main() -> ExitCode {
     };
     let packages = lockfile::packages(&text);
     let idx = index::Index::shipped();
+    // All features of the build, for rules that depend on another crate's features (lua-src: mlua-sys's lua54).
+    let all_features: std::collections::HashSet<String> = features.iter().flat_map(|f| f.values().flatten().cloned()).collect();
     let findings: Vec<Finding> = packages
         .iter()
-        .filter_map(|p| {
-            let e = idx.get(&p.name, &p.version)?;
-            let compiled = features.as_ref().and_then(|f| {
-                let fs = f.get(&(p.name.clone(), p.version.clone()))?;
-                features::evaluate(idx.rule(&p.name)?, fs)
-            });
-            // Without features (lockfile mode): the crate's default (its rule with no features) decides what counts.
-            let default_compiled = idx.rule(&p.name).and_then(|r| features::evaluate(r, &Default::default()));
-            Some(Finding { package: p, entry: e, compiled, default_compiled })
+        .flat_map(|p| idx.get(&p.name, &p.version).iter().map(move |e| (p, e)))
+        .map(|(p, e)| {
+            let rule = idx.rule(&p.name);
+            let (compiled, default_compiled) = match rule.and_then(|r| r.strip_prefix("variant_feature:")) {
+                // One of several bundled versions, chosen by a feature named after it (lua + "54" for 5.4.x).
+                Some(prefix) => {
+                    let feature = format!("{prefix}{}", e.library_version.split('.').take(2).collect::<String>());
+                    let c = features.as_ref().map(|_| if all_features.contains(&feature) { Compiled::Yes } else { Compiled::OtherVersion });
+                    (c, Some(Compiled::OtherVersion)) // without features: which one is compiled is unknown - none counts
+                }
+                None => {
+                    let c = features.as_ref().and_then(|f| {
+                        let fs = f.get(&(p.name.clone(), p.version.clone()))?;
+                        features::evaluate(rule?, fs)
+                    });
+                    // Without features (lockfile mode): the crate's default (its rule with no features) decides.
+                    (c, rule.and_then(|r| features::evaluate(r, &Default::default())))
+                }
+            };
+            Finding { package: p, entry: e, compiled, default_compiled }
         })
         .collect();
     if let Some((input, output)) = &cdx {
@@ -194,7 +207,7 @@ fn main() -> ExitCode {
         }
         // Known bundling crates at versions the index does not have (newer than the index, or unreadable).
         for p in &packages {
-            if idx.condition(&p.name).is_some() && idx.get(&p.name, &p.version).is_none() {
+            if idx.condition(&p.name).is_some() && idx.get(&p.name, &p.version).is_empty() {
                 println!("{} {} bundles a C library, but this version is not in the index (update cargo-bundled-c-audit)", p.name, p.version);
             }
         }
@@ -202,8 +215,8 @@ fn main() -> ExitCode {
             "{} packages in {}; {} bundle a C library the index knows; {} with advisories{}.",
             packages.len(),
             lock,
-            findings.len(),
-            with_advisories,
+            findings.iter().map(|f| (&f.package.name, &f.package.version)).collect::<std::collections::HashSet<_>>().len(),
+            findings.iter().filter(counts).map(|f| (&f.package.name, &f.package.version)).collect::<std::collections::HashSet<_>>().len(),
             if features.is_some() { " (compiled or possibly compiled in this build)" } else { "" }
         );
     }
@@ -226,7 +239,7 @@ struct Finding<'a> {
 impl Finding<'_> {
     /// Whether the bundled copy is (or may be) compiled: from the features, else from the crate's default.
     fn counts(&self) -> bool {
-        !matches!(self.compiled.or(self.default_compiled), Some(Compiled::No) | Some(Compiled::OtherLibrary))
+        !matches!(self.compiled.or(self.default_compiled), Some(Compiled::No) | Some(Compiled::OtherLibrary) | Some(Compiled::OtherVersion))
     }
 }
 
@@ -236,6 +249,7 @@ fn compiled_word(c: Compiled) -> &'static str {
         Compiled::No => "no (links the system library)",
         Compiled::IfNoSystemLibrary => "only if the build finds no system library",
         Compiled::OtherLibrary => "no (builds another library instead)",
+        Compiled::OtherVersion => "no (another of its bundled versions is built)",
     }
 }
 

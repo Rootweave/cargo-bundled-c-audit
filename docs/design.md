@@ -37,6 +37,9 @@
   version pairs; all 90 missing ones are OpenSSL 1.1.0 releases, which NVD stopped assessing after its end of life
   (`scripts/measure_openssl_oracle.py`).
 
+- lua-src bundles five Lua versions side by side: one index row each; the one compiled is chosen by the depending
+  crate's feature (mlua-sys: lua51 ... lua55), which `cargo metadata` shows. Without features none counts.
+
 ## Known limits
 
 - Build rules are read from the latest version of each crate; older versions may decide differently.
@@ -53,5 +56,3 @@
   build time (sdl2-sys before 0.35 with `bundled`) are not in the index.
 - 6 crate versions have no readable bundled version (libnghttp2-sys 0.1.0-0.1.3 keep it in build.rs, two early
   onig_sys); the CLI says so.
-- Not handled yet: lua-src (five Lua versions chosen
-  by the depending crate).

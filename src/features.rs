@@ -52,6 +52,8 @@ pub enum Compiled {
     IfNoSystemLibrary,
     /// The crate builds another library instead (libz-sys with zlib-ng).
     OtherLibrary,
+    /// The crate bundles several versions and another one is built (lua-src).
+    OtherVersion,
 }
 
 /// Evaluates a rule ("yes_if:static-curl;else:fallback") against a package's features.

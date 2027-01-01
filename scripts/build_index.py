@@ -58,6 +58,20 @@ def table() -> list[tuple[str, str, str, str]]:
 NOT_BUNDLED = "not bundled"
 
 
+def bundled_dirs(crate: str, version: str, dir_re: str, cache: str) -> list[str]:
+    """Every library version a crate bundles side by side, from directory names in the .crate (lua-src: lua-5.1.5/,
+    lua-5.4.9/, ...)."""
+    local = os.path.join(cache, f"{crate}-{version}.crate")
+    if not os.path.exists(local):
+        data = get(f"https://static.crates.io/crates/{crate}/{crate}-{version}.crate")
+        with open(local + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(local + ".tmp", local)
+        time.sleep(1)
+    with tarfile.open(local, mode="r:gz") as t:
+        return sorted({m.group(1) for n in t.getnames() for m in [re.match(dir_re, n)] if m}, key=key)
+
+
 def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str | None:
     path_re, ver_re = arg.split(" ", 1)
     local = os.path.join(cache, f"{crate}-{version}.crate")
@@ -177,6 +191,7 @@ NVD_NAMES = {
     "hdf5": ["hdfgroup:hdf5"],
     "sdl2": ["libsdl:simple_directmedia_layer"],
     "libusb": ["libusb:libusb"],
+    "lua": ["lua:lua"],
 }
 
 
@@ -290,7 +305,10 @@ def main(argv: list[str]) -> int:
                 continue
             num = v["num"]
             try:
-                if rule == "meta":
+                if rule == "dirs":
+                    bundled_all = bundled_dirs(crate, num, arg, cache)
+                    bundled = bundled_all[0] if bundled_all else None
+                elif rule == "meta":
                     meta_re, _, header = arg.partition(" || ")
                     m = re.search(meta_re, num)
                     # Versions without build metadata: the library's header, when the table gives one.
@@ -301,42 +319,43 @@ def main(argv: list[str]) -> int:
                 failures += 1
                 print(f"FAILED {crate} {num}: {e}", file=sys.stderr)
                 continue
-            if bundled == NOT_BUNDLED:
-                continue
-            if bundled is None:
-                # Not silently dropped: the CLI says the version could not be determined.
-                print(f"WARNING {crate} {num}: bundled {library} version not found (file layout of this version?)", file=sys.stderr)
-                out.append("\t".join([crate, num, library, "unknown", "unknown", "", ""]))
-                continue
-            # A development snapshot named after the coming patch release ("1.11.2_DEV", libssh2) is matched as the
-            # release before it (1.11.1): fixes since may or may not be in the snapshot, so its CVEs count.
-            match = bundled
-            snap = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)_DEV", bundled)
-            if snap and int(snap.group(3)) > 0:
-                match = f"{snap.group(1)}.{snap.group(2)}.{int(snap.group(3)) - 1}"
-            if library == "curl":
-                # curl-sys builds libcurl only: advisories that affect only the curl tool do not apply.
-                ids = sorted(x["id"] for x in curl
-                             if (x.get("database_specific") or {}).get("affects") != "tool"
-                             and any(semver_affected(match, a.get("ranges", [])) for a in x.get("affected", [])))
-                source = "curl.se/docs/vuln.json"
-            elif library in NVD_NAMES:
-                ids = nvd_advisories(library, match, nvd_cache)
-                source = "NVD"
-            elif library == "sqlite":
-                ids = sorted(cve for cve, fixed in sqlite if key(match) < key(fixed))
-                source = "sqlite.org/cves.html"
-            else:
-                ids, source = [], "unknown"
-            ids = [i for i in ids if (crate, i) not in not_compiled]
-            # End of life of the bundled library's line (its later fixes are not assessed for it), where known.
-            eol = ""
-            if library == "openssl":
-                branch = bundled if bundled.startswith(("1.0.", "1.1.")) else ".".join(bundled.split(".")[:2])
-                branch = re.sub(r"[a-z]$", "", branch)
-                if openssl_eol.get(branch, "9999") <= today:
-                    eol = openssl_eol[branch]
-            out.append("\t".join([crate, num, library, bundled, source, ",".join(ids), eol]))
+            for bundled in (bundled_all if rule == "dirs" and bundled_all else [bundled]):
+                if bundled == NOT_BUNDLED:
+                    continue
+                if bundled is None:
+                    # Not silently dropped: the CLI says the version could not be determined.
+                    print(f"WARNING {crate} {num}: bundled {library} version not found (file layout of this version?)", file=sys.stderr)
+                    out.append("\t".join([crate, num, library, "unknown", "unknown", "", ""]))
+                    continue
+                # A development snapshot named after the coming patch release ("1.11.2_DEV", libssh2) is matched as the
+                # release before it (1.11.1): fixes since may or may not be in the snapshot, so its CVEs count.
+                match = bundled
+                snap = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)_DEV", bundled)
+                if snap and int(snap.group(3)) > 0:
+                    match = f"{snap.group(1)}.{snap.group(2)}.{int(snap.group(3)) - 1}"
+                if library == "curl":
+                    # curl-sys builds libcurl only: advisories that affect only the curl tool do not apply.
+                    ids = sorted(x["id"] for x in curl
+                                 if (x.get("database_specific") or {}).get("affects") != "tool"
+                                 and any(semver_affected(match, a.get("ranges", [])) for a in x.get("affected", [])))
+                    source = "curl.se/docs/vuln.json"
+                elif library in NVD_NAMES:
+                    ids = nvd_advisories(library, match, nvd_cache)
+                    source = "NVD"
+                elif library == "sqlite":
+                    ids = sorted(cve for cve, fixed in sqlite if key(match) < key(fixed))
+                    source = "sqlite.org/cves.html"
+                else:
+                    ids, source = [], "unknown"
+                ids = [i for i in ids if (crate, i) not in not_compiled]
+                # End of life of the bundled library's line (its later fixes are not assessed for it), where known.
+                eol = ""
+                if library == "openssl":
+                    branch = bundled if bundled.startswith(("1.0.", "1.1.")) else ".".join(bundled.split(".")[:2])
+                    branch = re.sub(r"[a-z]$", "", branch)
+                    if openssl_eol.get(branch, "9999") <= today:
+                        eol = openssl_eol[branch]
+                out.append("\t".join([crate, num, library, bundled, source, ",".join(ids), eol]))
         print(f"{crate}: {sum(1 for o in out if o.startswith(crate + chr(9)))} versions", flush=True)
     with open(nvd_path, "w") as f:
         json.dump(nvd_cache, f)

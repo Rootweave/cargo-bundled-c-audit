@@ -14,7 +14,8 @@ pub struct Entry {
 }
 
 pub struct Index {
-    by: HashMap<(String, String), Entry>,
+    /// Several entries for crates that bundle several versions side by side (lua-src).
+    by: HashMap<(String, String), Vec<Entry>>,
     /// Per crate: when its build script compiles the bundled copy (data/crates.tsv), in words and as a rule.
     conditions: HashMap<String, String>,
     rules: HashMap<String, String>,
@@ -50,16 +51,16 @@ impl Index {
             }
             let end_of_life = f.get(6).filter(|s| !s.is_empty()).map(|s| s.to_string());
             let advisories = f[5].split(',').filter(|s| !s.is_empty()).map(String::from).collect();
-            by.insert(
-                (f[0].to_string(), f[1].to_string()),
+            by.entry((f[0].to_string(), f[1].to_string())).or_insert_with(Vec::new).push(
                 Entry { library: f[2].into(), library_version: f[3].into(), source: f[4].into(), advisories, end_of_life },
             );
         }
         Index { by, conditions: HashMap::new(), rules: HashMap::new() }
     }
 
-    pub fn get(&self, name: &str, version: &str) -> Option<&Entry> {
-        self.by.get(&(name.to_string(), version.to_string()))
+    /// The entries of exactly this crate version (usually one).
+    pub fn get(&self, name: &str, version: &str) -> &[Entry] {
+        self.by.get(&(name.to_string(), version.to_string())).map(Vec::as_slice).unwrap_or(&[])
     }
 }
 
@@ -81,10 +82,10 @@ mod tests {
     #[test]
     fn parses_rows() {
         let idx = Index::parse("# header\ncurl-sys\t0.4.91+curl-8.22.0\tcurl\t8.22.0\tcurl.se/docs/vuln.json\tCURL-CVE-1,CURL-CVE-2\nbad line\nlibsqlite3-sys\t0.41.0\tsqlite\t3.55.0\tunknown\t\n");
-        let e = idx.get("curl-sys", "0.4.91+curl-8.22.0").unwrap();
+        let e = &idx.get("curl-sys", "0.4.91+curl-8.22.0")[0];
         assert_eq!((e.library.as_str(), e.advisories.len()), ("curl", 2));
-        assert!(idx.get("libsqlite3-sys", "0.41.0").unwrap().advisories.is_empty());
-        assert!(idx.get("curl-sys", "0.4.90").is_none());
+        assert!(idx.get("libsqlite3-sys", "0.41.0")[0].advisories.is_empty());
+        assert!(idx.get("curl-sys", "0.4.90").is_empty());
     }
 
     #[test]
@@ -94,7 +95,7 @@ mod tests {
             let name = line.split('\t').next().unwrap();
             assert!(idx.condition(name).is_some(), "{name}");
             let rule = idx.rule(name).unwrap_or_else(|| panic!("{name}: no rule"));
-            assert!(crate::features::evaluate(rule, &Default::default()).is_some(), "{name}: bad rule");
+            assert!(rule.starts_with("variant_feature:") || crate::features::evaluate(rule, &Default::default()).is_some(), "{name}: bad rule");
         }
     }
 }
