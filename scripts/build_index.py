@@ -308,17 +308,23 @@ def main(argv: list[str]) -> int:
                 print(f"WARNING {crate} {num}: bundled {library} version not found (file layout of this version?)", file=sys.stderr)
                 out.append("\t".join([crate, num, library, "unknown", "unknown", "", ""]))
                 continue
+            # A development snapshot named after the coming patch release ("1.11.2_DEV", libssh2) is matched as the
+            # release before it (1.11.1): fixes since may or may not be in the snapshot, so its CVEs count.
+            match = bundled
+            snap = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)_DEV", bundled)
+            if snap and int(snap.group(3)) > 0:
+                match = f"{snap.group(1)}.{snap.group(2)}.{int(snap.group(3)) - 1}"
             if library == "curl":
                 # curl-sys builds libcurl only: advisories that affect only the curl tool do not apply.
                 ids = sorted(x["id"] for x in curl
                              if (x.get("database_specific") or {}).get("affects") != "tool"
-                             and any(semver_affected(bundled, a.get("ranges", [])) for a in x.get("affected", [])))
+                             and any(semver_affected(match, a.get("ranges", [])) for a in x.get("affected", [])))
                 source = "curl.se/docs/vuln.json"
             elif library in NVD_NAMES:
-                ids = nvd_advisories(library, bundled, nvd_cache)
+                ids = nvd_advisories(library, match, nvd_cache)
                 source = "NVD"
             elif library == "sqlite":
-                ids = sorted(cve for cve, fixed in sqlite if key(bundled) < key(fixed))
+                ids = sorted(cve for cve, fixed in sqlite if key(match) < key(fixed))
                 source = "sqlite.org/cves.html"
             else:
                 ids, source = [], "unknown"

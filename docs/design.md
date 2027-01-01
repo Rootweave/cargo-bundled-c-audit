@@ -44,8 +44,9 @@
 - CVEs NVD has not analysed yet have no configurations and are not matched until NVD adds them.
 - NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile
   count unless listed in `data/not-compiled.tsv`.
-- libssh2-sys: the version comes from libssh2's RELEASE-NOTES (the header's `_DEV` string lags behind releases); a
-  snapshot taken after a release is matched as that release.
+- libssh2-sys: the version comes from libssh2's RELEASE-NOTES (the header's `_DEV` string lags behind releases). A
+  snapshot named after the coming release (`1.11.2_DEV`; 1.11.2 is not released) is matched as the release before it
+  (1.11.1): fixes made since may or may not be in the snapshot, so its CVEs count.
 - curl-sys versions without build metadata bundle curl snapshots (`7.66.0-DEV`): matched as a pre-release of that
   version, so CVEs fixed in that release count.
 - Sources shipped as a tarball inside the crate (older libusb1-sys) are read from the tarball. Sources downloaded at
