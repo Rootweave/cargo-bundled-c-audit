@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- More crates: lzma-sys (xz), pcre2-sys, libwebp-sys, onig_sys (oniguruma); NVD names checked against the CPE dictionary.
 - In a Cargo project, features from `cargo metadata` decide per crate whether the bundled copy is compiled (rules
   in crates.tsv); copies not compiled do not count. --manifest-path; --lockfile for lockfile-only mode.
 - When each crate compiles its bundled copy (crates.tsv, from the build scripts), shown per finding; SQLite

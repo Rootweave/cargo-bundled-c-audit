@@ -21,9 +21,10 @@ records) and NVD.
 
 ## On `main` so far
 
-- `data/crates.tsv`: 11 bundling crates (curl-sys, openssl-src, libgit2-sys,
+- `data/crates.tsv`: 15 bundling crates (curl-sys, openssl-src, libgit2-sys,
   zstd-sys, bzip2-sys, librocksdb-sys, libheif-sys, libsqlite3-sys,
-  expat-sys, freetype-sys, libz-sys), how to read their bundled version
+  expat-sys, freetype-sys, libz-sys, lzma-sys, pcre2-sys, libwebp-sys,
+  onig_sys), how to read their bundled version
   (build metadata such as `0.4.91+curl-8.22.0`, or the library's header in
   the `.crate` file), and when their build script compiles the bundled copy
   (read from each `build.rs`: always, with a feature, or when no system

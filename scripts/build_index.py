@@ -108,6 +108,10 @@ NVD_NAMES = {
     "bzip2": ["bzip2_project:bzip2", "bzip:bzip2"],
     "libheif": ["struktur:libheif"],
     "openssl": ["openssl:openssl"],
+    "xz": ["tukaani:xz"],
+    "pcre2": ["pcre:pcre2"],
+    "libwebp": ["webmproject:libwebp"],
+    "oniguruma": ["oniguruma_project:oniguruma"],
 }
 
 
