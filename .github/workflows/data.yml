@@ -31,11 +31,17 @@ jobs:
           path: work/crates
           key: crates-${{ github.run_id }}
           restore-keys: crates-
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca  # branch stable, 2026-11
+        with:
+          toolchain: stable
       - name: Build the index
         run: |
+          cp data/index.tsv "$RUNNER_TEMP/previous-index.tsv"
           python3 -I scripts/build_index.py
-          python3 -I scripts/check_index.py data/index.tsv
+          python3 -I scripts/check_index.py data/index.tsv "$RUNNER_TEMP/previous-index.tsv"
           python3 -I scripts/test_build_index.py
+          # The CLI embeds the index: its tests run with the new one (bot commits do not trigger CI).
+          cargo test --locked
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: index
@@ -59,7 +65,7 @@ jobs:
           path: work/index
       - name: Check the index and commit it if it changed
         run: |
-          python3 -I scripts/check_index.py work/index/index.tsv
+          python3 -I scripts/check_index.py work/index/index.tsv data/index.tsv
           cp work/index/index.tsv data/index.tsv
           rm -rf work
           git config user.name "github-actions[bot]"

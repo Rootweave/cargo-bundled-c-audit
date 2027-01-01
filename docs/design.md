@@ -41,6 +41,7 @@
 
 - Build rules are read from the latest version of each crate; older versions may decide differently.
 - `fallback` (system library first) cannot be decided without building; the CLI says so.
+- CVEs NVD has not analysed yet have no configurations and are not matched until NVD adds them.
 - NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile
   count unless listed in `data/not-compiled.tsv`.
 - Not handled yet: libssh2-sys (bundles development snapshots such as 1.11.2_DEV), lua-src (five Lua versions chosen
