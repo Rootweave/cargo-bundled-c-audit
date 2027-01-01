@@ -179,6 +179,10 @@ def main(argv: list[str]) -> int:
     sqlite = sqlite_advisories()
     nvd_path = os.path.join(cache, "nvd-cache.json")
     nvd_cache: dict = json.load(open(nvd_path)) if os.path.exists(nvd_path) else {}
+    # Older cache format (a plain list per key): dated by the cache file's modification time.
+    for ck, entry in list(nvd_cache.items()):
+        if isinstance(entry, list):
+            nvd_cache[ck] = {"fetched": os.path.getmtime(nvd_path), "vulnerabilities": entry}
     out = []
     failures = 0
     for crate, library, rule, arg in table():
