@@ -20,11 +20,11 @@ to that C library version - from the C projects' own data (curl's OSV
 records) and NVD.
 
 Measured on the index (2027-01-01, `scripts/measure_gap.py`,
-`docs/measurements/gap-2027-01-01.txt`): of 19,016 CVE x crate version
-pairs the index finds for 17 bundling crates, RustSec/OSV lists 685 (3.6%)
+`docs/measurements/gap-2027-01-01.txt`): of 19,688 CVE x crate version
+pairs the index finds for 18 bundling crates, RustSec/OSV lists 685 (3.5%)
 for the crates themselves - for curl-sys 0 of 11,520, libsqlite3-sys 90 of
-1,630, libz-sys 0 of 193, expat-sys 0 of 300, lzma-sys 0 of 40,
-openssl-src 449 of 3,728. For curl-sys, expat-sys, freetype-sys, lzma-sys
+1,630, libssh2-sys 0 of 672, libz-sys 0 of 193, expat-sys 0 of 300,
+lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys, freetype-sys, lzma-sys
 and pcre2-sys, every version downloaded bundles a library version with
 advisories. (Whether a build compiles the bundled copy depends on features
 and on the system; see below.)
