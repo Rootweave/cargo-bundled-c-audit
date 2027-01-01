@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- scripts/measure_gap.py: index CVE x version pairs vs RustSec/OSV (19,016 vs 685 on 2027-01-01).
 - Versions without build metadata: the bundled version from the library header (curl, libgit2, bzip2, RocksDB,
   zstd, nghttp2, libheif, OpenSSL); downloads retried. 796 crate versions, 6 without a readable version.
 - Review 1: OpenSSL two-letter versions (1.1.1za) and pre-releases ordered; CPE updates and "-" handled; header

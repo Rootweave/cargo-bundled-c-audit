@@ -1,0 +1,18 @@
+crate | versions | downloads of versions whose bundled library has advisories | CVE x version pairs: index / also in RustSec-OSV
+bzip2-sys | 15 | 1% (1,643,340 of 190,789,873) | 18 / 0
+curl-sys | 145 | 100% (59,401,410 of 59,401,410) | 11520 / 0
+expat-sys | 5 | 100% (7,591,528 of 7,591,528) | 300 / 0
+freetype-sys | 19 | 100% (28,177,707 of 28,177,707) | 76 / 0
+libgit2-sys | 151 | 31% (43,084,861 of 137,324,649) | 926 / 131
+libheif-sys | 19 | 44% (690,736 of 1,559,394) | 217 / 0
+libnghttp2-sys | 14 | 95% (29,418,905 of 30,850,049) | 34 / 0
+librocksdb-sys | 38 | 0% (0 of 64,578,203) | 0 / 0
+libsqlite3-sys | 58 | 91% (379,751,814 of 419,243,375) | 1630 / 90
+libwebp-sys | 34 | 62% (7,730,371 of 12,500,704) | 57 / 15
+libz-sys | 64 | 75% (217,688,664 of 288,734,948) | 193 / 0
+lz4-sys | 13 | 4% (4,349,555 of 122,905,393) | 9 / 0
+lzma-sys | 20 | 100% (83,838,421 of 83,838,421) | 40 / 0
+onig_sys | 44 | 2% (1,900,739 of 100,773,471) | 148 / 0
+openssl-src | 91 | 99% (141,158,629 of 142,021,761) | 3728 / 449
+pcre2-sys | 12 | 100% (7,443,899 of 7,443,899) | 82 / 0
+zstd-sys | 54 | 1% (5,130,572 of 531,069,930) | 38 / 0
