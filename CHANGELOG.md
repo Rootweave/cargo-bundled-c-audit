@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- hdf5-src (hdf5-src 0.8.1 bundles HDF5 1.10.7: 63 CVEs in NVD), sdl2-sys, libusb1-sys.
 - libssh2-sys (development snapshots matched as pre-releases of the coming version).
 - `--cyclonedx IN OUT`: bundled C libraries added to a CycloneDX SBOM (CPE, pkg:generic purl, vulnerabilities);
   Grype 0 -> 108 matches on a curl-sys + expat-sys SBOM.

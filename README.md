@@ -31,10 +31,11 @@ and on the system; see below.)
 
 ## On `main` so far
 
-- `data/crates.tsv`: 18 bundling crates (curl-sys, openssl-src, libgit2-sys,
+- `data/crates.tsv`: 21 bundling crates (curl-sys, openssl-src, libgit2-sys,
   zstd-sys, bzip2-sys, librocksdb-sys, libheif-sys, libsqlite3-sys,
   expat-sys, freetype-sys, libz-sys, lzma-sys, pcre2-sys, libwebp-sys,
-  onig_sys, lz4-sys, libnghttp2-sys, libssh2-sys), how to read their bundled version
+  onig_sys, lz4-sys, libnghttp2-sys, libssh2-sys, hdf5-src, sdl2-sys,
+  libusb1-sys), how to read their bundled version
   (build metadata such as `0.4.91+curl-8.22.0`, or the library's header in
   the `.crate` file), and when their build script compiles the bundled copy
   (read from each `build.rs`: always, with a feature, or when no system

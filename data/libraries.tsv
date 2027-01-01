@@ -17,3 +17,6 @@ oniguruma	oniguruma_project:oniguruma	oniguruma
 lz4	lz4_project:lz4	lz4
 nghttp2	nghttp2:nghttp2	nghttp2
 libssh2	libssh2:libssh2	libssh2
+hdf5	hdfgroup:hdf5	hdf5
+sdl2	libsdl:simple_directmedia_layer	sdl2
+libusb	libusb:libusb	libusb

@@ -150,6 +150,9 @@ NVD_NAMES = {
     "lz4": ["lz4_project:lz4"],
     "nghttp2": ["nghttp2:nghttp2"],
     "libssh2": ["libssh2:libssh2"],
+    "hdf5": ["hdfgroup:hdf5"],
+    "sdl2": ["libsdl:simple_directmedia_layer"],
+    "libusb": ["libusb:libusb"],
 }
 
 
