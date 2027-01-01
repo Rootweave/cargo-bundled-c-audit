@@ -6,7 +6,7 @@
 - libssh2-sys (development snapshots matched as pre-releases of the coming version).
 - `--cyclonedx IN OUT`: bundled C libraries added to a CycloneDX SBOM (CPE, pkg:generic purl, vulnerabilities);
   Grype 0 -> 108 matches on a curl-sys + expat-sys SBOM.
-- scripts/measure_gap.py: index CVE x version pairs vs RustSec/OSV (19,688 vs 685 on 2027-01-01).
+- scripts/measure_gap.py: index CVE x version pairs vs RustSec/OSV (19,969 vs 685 on 2027-01-01).
 - Versions without build metadata: the bundled version from the library header (curl, libgit2, bzip2, RocksDB,
   zstd, nghttp2, libheif, OpenSSL); downloads retried. 796 crate versions, 6 without a readable version.
 - Review 1: OpenSSL two-letter versions (1.1.1za) and pre-releases ordered; CPE updates and "-" handled; header

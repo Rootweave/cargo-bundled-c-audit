@@ -10,8 +10,9 @@ Dependabot) read RustSec/OSV advisories, which are filed against crates -
 and for most bundling crates there are none, whatever the bundled C library's
 CVEs: curl-sys has no advisory at all, while every curl-sys release bundles a
 libcurl that curl's own vulnerability data lists as affected (the latest,
-0.4.91, bundles curl 8.22.0: 35 curl advisories that affect libcurl;
-checked 2027-01-01).
+0.4.91, bundles curl 8.22.0: 35 curl advisories that affect libcurl), and
+hdf5-src 0.8.1 bundles HDF5 1.10.7, with 63 CVEs in NVD and no advisory
+for the crate (checked 2027-01-01).
 
 cargo-bundled-c-audit will report, for the crates in your `Cargo.lock`,
 which C library version each bundling crate ships, whether your build
@@ -20,8 +21,8 @@ to that C library version - from the C projects' own data (curl's OSV
 records) and NVD.
 
 Measured on the index (2027-01-01, `scripts/measure_gap.py`,
-`docs/measurements/gap-2027-01-01.txt`): of 19,688 CVE x crate version
-pairs the index finds for 18 bundling crates, RustSec/OSV lists 685 (3.5%)
+`docs/measurements/gap-2027-01-01.txt`): of 19,969 CVE x crate version
+pairs the index finds for 21 bundling crates, RustSec/OSV lists 685 (3.4%)
 for the crates themselves - for curl-sys 0 of 11,520, libsqlite3-sys 90 of
 1,630, libssh2-sys 0 of 672, libz-sys 0 of 193, expat-sys 0 of 300,
 lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys, freetype-sys, lzma-sys
