@@ -19,8 +19,8 @@ Dependabot.
 - RustSec merges advisories with the maintainers' buy-in (rustsec/advisory-db#2646), so bundled C libraries without an
   active maintainer filing advisories stay uncovered - a structural gap, not a backlog.
 
-- The index (2027-01-01, `docs/measurements/gap-2027-01-01.txt`): 19,969 CVE x crate version pairs for 21 bundling
-  crates; RustSec/OSV lists 685 of them (3.4%) for the crates.
+- The index (2027-01-01, `docs/measurements/gap-2027-01-01.txt`): 20,779 CVE x crate version pairs for 21 bundling
+  crates; RustSec/OSV lists 685 of them (3.3%) for the crates.
 
 ## What exists today
 
