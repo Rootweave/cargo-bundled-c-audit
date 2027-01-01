@@ -32,6 +32,7 @@ downloaded bundles a library version with advisories. (Whether a build compiles 
 and on the system; see below.)
 
 On the Cargo.lock files of some well-known projects (lockfile mode,
+`docs/measurements/lockfiles-2027-01-01.txt`,
 2027-01-01; whether each bundled copy is compiled depends on the project's
 features and the build machine): cargo's lists curl-sys with curl 8.21.0
 (47 libcurl advisories) and openssl-src with OpenSSL 3.6.3 (24), ripgrep's
