@@ -35,9 +35,19 @@ records) and NVD.
   names, then the version ranges of the configurations that mark the
   library itself vulnerable, evaluated here - NVD's own version match skips
   ranges).
-- `cargo run -- --lockfile path/to/Cargo.lock [--json]`: the bundling crates
-  in a lockfile, their bundled versions, when the bundled copy is compiled,
-  and the advisories.
+  Checked against an independent oracle, RustSec's advisories for
+  openssl-src (crate version ranges with CVE aliases;
+  `scripts/measure_openssl_oracle.py`, 2027-01-01): of 528 CVE x crate
+  version pairs RustSec lists, the index has 448; all 80 missing ones are
+  OpenSSL 1.1.0 releases, which NVD no longer assessed for CVEs from 2021 on
+  (1.1.0 was end of life) - for maintained OpenSSL lines nothing is missed.
+- The CLI: in a Cargo project, `cargo run --manifest-path
+  path/to/cargo-bundled-c-audit/Cargo.toml -- --manifest-path Cargo.toml`
+  (after release: `cargo bundled-c-audit`) reads Cargo.lock and the
+  features from `cargo metadata` and says per bundling crate whether this
+  build compiles the bundled copy (copies not compiled do not count);
+  `--lockfile PATH` reads a lockfile alone and prints each crate's
+  condition instead; `--json`.
 
 Example (a lockfile with curl-sys 0.4.91, libsqlite3-sys 0.41.0 and
 expat-sys 2.1.6, excerpt):
@@ -47,11 +57,15 @@ curl-sys 0.4.91+curl-8.22.0 bundles curl 8.22.0: 35 advisories (curl.se/docs/vul
   the bundled copy is compiled with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)
 libsqlite3-sys 0.41.0 bundles sqlite 3.55.0: no advisories (sqlite.org/cves.html)
   the bundled copy is compiled with the bundled (or, on Windows, bundled-windows) feature
+expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-2013-0340, ...
+  the bundled copy is compiled when pkg-config finds no system expat
 ```
 
-Next: whether your build compiles the bundled copy (features from `cargo
-metadata`), more crates (libssh2-sys, lzma-sys, onig_sys, lua-src,
-libwebp-sys, pcre2-sys, ...), a daily data workflow.
+The index is rebuilt daily (`.github/workflows/data.yml`). Next: end-of-life
+flags for bundled library lines (their later fixes are not assessed),
+library parts a crate does not compile (zlib's minizip), more crates
+(libssh2-sys with its development snapshot, lua-src with five Lua versions,
+...), and updating the index without a new release.
 
 Why, who needs it, and what exists today: [docs/why.md](docs/why.md).
 
