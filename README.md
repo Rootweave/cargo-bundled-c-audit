@@ -38,10 +38,9 @@ records) and NVD.
   Checked against an independent oracle, RustSec's advisories for
   openssl-src (crate version ranges with CVE aliases;
   `scripts/measure_openssl_oracle.py`, 2027-01-01): of 539 CVE x crate
-  version pairs RustSec lists, the index has 448; 80 of the missing ones are
+  version pairs RustSec lists, the index has 449; all 90 missing ones are
   OpenSSL 1.1.0 releases, which NVD no longer assessed for CVEs from 2021 on
-  (1.1.0 was end of life), and 11 belong to one old openssl-src version
-  whose bundled OpenSSL version could not be read. The index also has CVEs
+  (1.1.0 was end of life). The index also has CVEs
   RustSec does not list (NVD assesses OpenSSL 1.1.1 against the paid
   support releases 1.1.1za and later).
   Advisories of library parts a crate does not compile (zlib's MiniZip and

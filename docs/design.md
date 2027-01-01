@@ -33,9 +33,9 @@
 
 ## Precision
 
-- Oracle: RustSec's openssl-src advisories (crate version ranges, CVE aliases): the index has 448 of 539 CVE x crate
-  version pairs; 80 missing ones are OpenSSL 1.1.0 releases, which NVD stopped assessing after its end of life, 11
-  belong to one old openssl-src version whose bundled version could not be read (`scripts/measure_openssl_oracle.py`).
+- Oracle: RustSec's openssl-src advisories (crate version ranges, CVE aliases): the index has 449 of 539 CVE x crate
+  version pairs; all 90 missing ones are OpenSSL 1.1.0 releases, which NVD stopped assessing after its end of life
+  (`scripts/measure_openssl_oracle.py`).
 
 ## Known limits
 
