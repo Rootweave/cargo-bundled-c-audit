@@ -27,13 +27,14 @@ class Matching(unittest.TestCase):
         self.assertFalse(b._cpe_version_in(m2, "0.9"))
 
     def test_only_vulnerable_matches_of_the_library_itself(self):
-        cache = {"libexpat:expat:2.1.0": [
+        import time
+        cache = {"libexpat:expat:2.1.0": {"fetched": time.time(), "vulnerabilities": [
             {"cve": {"id": "CVE-A", "configurations": [{"nodes": [{"cpeMatch": [
                 {"vulnerable": True, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.2.0"}]}]}]}},
             {"cve": {"id": "CVE-B", "configurations": [{"nodes": [{"cpeMatch": [
                 {"vulnerable": True, "criteria": "cpe:2.3:a:other:app:1.0:*:*:*:*:*:*:*"},
                 {"vulnerable": False, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*"}]}]}]}},
-        ]}
+        ]}}
         self.assertEqual(b.nvd_advisories("expat", "2.1.0", cache, pause=0), ["CVE-A"])
 
 

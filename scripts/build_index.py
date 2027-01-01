@@ -133,25 +133,32 @@ def _cpe_version_in(match: dict, version: str) -> bool:
     return crit_version in ("*", "-") or crit_version == version
 
 
+NVD_TTL = 7 * 24 * 3600
+
+
 def nvd_advisories(library: str, version: str, cache: dict, pause: float = 6.5) -> list[str]:
     """CVEs whose NVD configurations mark library@version vulnerable (vulnerable=true matches of the library's own
     name and version; "running with" platform entries do not count). Answers are cached per (name, version)."""
     ids: set[str] = set()
+    now = time.time()
     for name in NVD_NAMES[library]:
         ck = f"{name}:{version}"
-        if ck not in cache:
+        entry = cache.get(ck)
+        # Answers older than NVD_TTL are asked again (new CVEs for old versions appear over time); an entry without a
+        # time stamp (older cache format) counts as old.
+        if not isinstance(entry, dict) or now - entry.get("fetched", 0) > NVD_TTL:
             url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" + urllib.parse.urlencode(
                 {"virtualMatchString": f"cpe:2.3:a:{name}:{version}", "resultsPerPage": 2000})
             for attempt in range(4):
                 try:
-                    cache[ck] = json.loads(get(url)).get("vulnerabilities", [])
+                    cache[ck] = {"fetched": now, "vulnerabilities": json.loads(get(url)).get("vulnerabilities", [])}
                     break
                 except Exception:  # noqa: BLE001 - NVD rate limits (403/503): wait and retry
                     time.sleep(30 * (attempt + 1))
             else:
                 raise RuntimeError(f"NVD did not answer for {ck}")
             time.sleep(pause)  # NVD asks for at most 5 requests per 30 s without an API key
-        for item in cache[ck]:
+        for item in cache[ck]["vulnerabilities"]:
             cve = item["cve"]
             for conf in cve.get("configurations", []):
                 for node in conf.get("nodes", []):
