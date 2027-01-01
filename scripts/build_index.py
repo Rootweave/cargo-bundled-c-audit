@@ -192,6 +192,8 @@ def curl_advisories() -> list[dict]:
 def main(argv: list[str]) -> int:
     cache = argv[argv.index("--cache") + 1] if "--cache" in argv else os.path.join(ROOT, "work", "crates")
     os.makedirs(cache, exist_ok=True)
+    not_compiled = {(l.split("\t")[0], l.split("\t")[1]) for l in open(os.path.join(ROOT, "data", "not-compiled.tsv"), encoding="utf-8")
+                    if l.strip() and not l.startswith("#")}
     curl = curl_advisories()
     sqlite = sqlite_advisories()
     nvd_path = os.path.join(cache, "nvd-cache.json")
@@ -232,6 +234,7 @@ def main(argv: list[str]) -> int:
                 source = "sqlite.org/cves.html"
             else:
                 ids, source = [], "unknown"
+            ids = [i for i in ids if (crate, i) not in not_compiled]
             out.append("\t".join([crate, num, library, bundled, source, ",".join(ids)]))
         print(f"{crate}: {sum(1 for o in out if o.startswith(crate + chr(9)))} versions", flush=True)
     with open(nvd_path, "w") as f:

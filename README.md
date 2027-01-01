@@ -41,6 +41,9 @@ records) and NVD.
   version pairs RustSec lists, the index has 448; all 80 missing ones are
   OpenSSL 1.1.0 releases, which NVD no longer assessed for CVEs from 2021 on
   (1.1.0 was end of life) - for maintained OpenSSL lines nothing is missed.
+  Advisories of library parts a crate does not compile (zlib's MiniZip and
+  untgz for libz-sys) are left out (`data/not-compiled.tsv`, checked
+  against each build script).
 - The CLI: in a Cargo project, `cargo run --manifest-path
   path/to/cargo-bundled-c-audit/Cargo.toml -- --manifest-path Cargo.toml`
   (after release: `cargo bundled-c-audit`) reads Cargo.lock and the
@@ -63,7 +66,7 @@ expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-201
 
 The index is rebuilt daily (`.github/workflows/data.yml`). Next: end-of-life
 flags for bundled library lines (their later fixes are not assessed),
-library parts a crate does not compile (zlib's minizip), more crates
+more crates
 (libssh2-sys with its development snapshot, lua-src with five Lua versions,
 ...), and updating the index without a new release.
 

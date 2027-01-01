@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- data/not-compiled.tsv: advisories of parts a crate does not compile (libz-sys: MiniZip, untgz), checked against
+  build.rs, left out.
 - Oracle check of the NVD matching against RustSec's openssl-src advisories (scripts/measure_openssl_oracle.py).
 - More crates: lzma-sys (xz), pcre2-sys, libwebp-sys, onig_sys (oniguruma); NVD names checked against the CPE dictionary.
 - In a Cargo project, features from `cargo metadata` decide per crate whether the bundled copy is compiled (rules
