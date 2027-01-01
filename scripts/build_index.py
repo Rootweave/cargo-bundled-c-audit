@@ -117,6 +117,8 @@ NVD_NAMES = {
     "pcre2": ["pcre:pcre2"],
     "libwebp": ["webmproject:libwebp"],
     "oniguruma": ["oniguruma_project:oniguruma"],
+    "lz4": ["lz4_project:lz4"],
+    "nghttp2": ["nghttp2:nghttp2"],
 }
 
 
@@ -182,6 +184,9 @@ def _nvd_cves(name: str, cache: dict, pause: float) -> list[dict]:
         start += page.get("resultsPerPage", 0) or 2000
         if start >= page.get("totalResults", 0):
             break
+    # A name NVD knows no CVE for is most likely a wrong name: fail rather than report "no advisories".
+    if not items:
+        raise RuntimeError(f"NVD has no CVE for {name} - check the name in NVD_NAMES")
     cache[name] = {"fetched": now, "vulnerabilities": items}
     return items
 
