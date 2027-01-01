@@ -41,6 +41,9 @@ def table() -> list[tuple[str, str, str, str]]:
     return rows
 
 
+NOT_BUNDLED = "not bundled"
+
+
 def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str | None:
     path_re, ver_re = arg.split(" ", 1)
     local = os.path.join(cache, f"{crate}-{version}.crate")
@@ -51,7 +54,11 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
         os.replace(local + ".tmp", local)
         time.sleep(1)  # a polite pace towards static.crates.io
     with tarfile.open(local, mode="r:gz") as t:
-        for m in t.getmembers():
+        members = t.getmembers()
+        # A version without any C/C++ source does not bundle the library (it links a system one).
+        if not any(m.isfile() and re.search(r"\.(?:c|cc|cpp|cxx)$", m.name) for m in members):
+            return NOT_BUNDLED
+        for m in members:
             if m.isfile() and re.search(path_re, m.name):
                 text = t.extractfile(m).read().decode("utf-8", "replace")  # type: ignore[union-attr]
                 mm = re.search(ver_re, text)
@@ -60,12 +67,19 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
     return None
 
 
-def key(v: str) -> tuple[int, ...]:
-    """Comparable version: numbers, and a letter right after the last number as one more step (OpenSSL's 1.1.1w sorts
-    after 1.1.1 and before 1.1.1x)."""
-    nums = [int(x) for x in re.findall(r"\d+", v)[:4]]
-    m = re.search(r"\d([a-z])(?:$|[^a-z])", v)
-    return tuple(nums + [0] * (4 - len(nums)) + [ord(m.group(1)) - 96 if m else 0])
+def key(v: str) -> tuple:
+    """Comparable version. Numbers (any count); letters right after them are OpenSSL's release letters and sort as a
+    tuple (1.1.1 < 1.1.1a < 1.1.1z < 1.1.1za); a pre-release (-alpha1, -rc2, rc1) sorts before its release."""
+    m = re.match(r"(\d+(?:\.\d+)*)([a-z]*)(.*)", v.strip())
+    if not m:
+        return ((), (), 1, 0)
+    nums = [int(x) for x in m.group(1).split(".")]
+    nums += [0] * (6 - len(nums))
+    letters, rest = m.group(2), m.group(3)
+    pre = re.match(r"[-.]?(?:alpha|beta|pre|rc|dev|a|b)[-.]?(\d*)", (letters + rest) if letters and rest[:1].isdigit() else rest)
+    if pre and (rest or (letters and rest[:1].isdigit())):
+        return (tuple(nums), (), 0, int(pre.group(1) or 0))
+    return (tuple(nums), tuple(ord(c) - 96 for c in letters), 1, 0)
 
 
 def semver_affected(version: str, ranges: list[dict]) -> bool:
@@ -94,10 +108,11 @@ def sqlite_advisories() -> list[tuple[str, str]]:
     out = []
     for row in re.findall(r"<tr><td valign='top'>(.*?)</tr>", text, re.S):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", "<td>" + row, re.S)]
-        if len(cells) >= 2 and re.fullmatch(r"CVE-\d{4}-\d+", cells[0]):
+        cves = re.findall(r"CVE-\d{4}-\d+", cells[0]) if cells else []
+        if len(cells) >= 2 and cves:  # a row can list several CVEs
             m = re.match(r"(\d+\.\d+\.\d+)", cells[1])
             if m:
-                out.append((cells[0], m.group(1)))
+                out += [(c, m.group(1)) for c in cves]
     if len(out) < 10:
         raise RuntimeError("sqlite.org/cves.html: fewer rows than expected (page changed?)")
     return out
@@ -105,9 +120,9 @@ def sqlite_advisories() -> list[tuple[str, str]]:
 
 #: NVD's names for the libraries (vendor:product; several where NVD uses more than one).
 NVD_NAMES = {
-    "expat": ["libexpat_project:libexpat", "libexpat:expat"],
-    "freetype": ["freetype:freetype", "freetype:freetype2"],
-    "zlib": ["zlib:zlib", "gnu:zlib"],
+    "expat": ["libexpat_project:libexpat"],
+    "freetype": ["freetype:freetype"],
+    "zlib": ["zlib:zlib"],
     "libgit2": ["libgit2:libgit2"],
     "zstd": ["facebook:zstandard"],
     "bzip2": ["bzip2_project:bzip2", "bzip:bzip2"],
@@ -124,10 +139,16 @@ NVD_NAMES = {
 
 def _cpe_version_in(match: dict, version: str) -> bool:
     """A cpeMatch of NVD configurations: an exact version in the criteria, or the version range bounds."""
-    crit_version = match["criteria"].split(":")[5]
+    parts = match["criteria"].split(":")
+    crit_version, update = parts[5], parts[6] if len(parts) > 6 else "*"
+    # An update (rc1, beta2) names a pre-release; the versions here are releases.
+    if update not in ("*", "-", ""):
+        return False
     bounds = [match.get(k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")]
     if crit_version not in ("*", "-") and not any(bounds):
-        return crit_version == version
+        return key(crit_version) == key(version)
+    if crit_version == "-" and not any(bounds):
+        return False  # "not applicable" without bounds says nothing about versions
     v = key(version)
     if match.get("versionStartIncluding") and v < key(match["versionStartIncluding"]):
         return False
@@ -137,7 +158,7 @@ def _cpe_version_in(match: dict, version: str) -> bool:
         return False
     if match.get("versionEndExcluding") and v >= key(match["versionEndExcluding"]):
         return False
-    return crit_version in ("*", "-") or crit_version == version
+    return crit_version in ("*", "-") or key(crit_version) == key(version)
 
 
 NVD_TTL = 7 * 24 * 3600
@@ -164,7 +185,7 @@ def _nvd_cves(name: str, cache: dict, pause: float) -> list[dict]:
     """All CVEs whose configurations name vendor:product (paged, 2,000 per page)."""
     entry = cache.get(name)
     now = time.time()
-    if isinstance(entry, dict) and now - entry.get("fetched", 0) <= NVD_TTL:
+    if isinstance(entry, dict) and now - entry.get("fetched", 0) <= NVD_TTL and entry.get("vulnerabilities"):
         return entry["vulnerabilities"]
     items: list[dict] = []
     start = 0
@@ -235,7 +256,12 @@ def main(argv: list[str]) -> int:
                 failures += 1
                 print(f"FAILED {crate} {num}: {e}", file=sys.stderr)
                 continue
+            if bundled == NOT_BUNDLED:
+                continue
             if bundled is None:
+                # Not silently dropped: the CLI says the version could not be determined.
+                print(f"WARNING {crate} {num}: bundled {library} version not found (file layout of this version?)", file=sys.stderr)
+                out.append("\t".join([crate, num, library, "unknown", "unknown", "", ""]))
                 continue
             if library == "curl":
                 # curl-sys builds libcurl only: advisories that affect only the curl tool do not apply.

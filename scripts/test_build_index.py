@@ -21,6 +21,16 @@ class Matching(unittest.TestCase):
         self.assertLess(b.key("1.1.1"), b.key("1.1.1a"))
         self.assertLess(b.key("1.1.1w"), b.key("3.0.0"))
         self.assertEqual(b.key("1.4"), b.key("1.4.0"))
+        self.assertLess(b.key("1.1.1z"), b.key("1.1.1za"))
+        self.assertLess(b.key("1.1.1za"), b.key("1.1.1zb"))
+        self.assertLess(b.key("3.0.0-alpha1"), b.key("3.0.0"))
+        self.assertLess(b.key("6.9.4rc1"), b.key("6.9.4"))
+        self.assertLess(b.key("1.2.11"), b.key("1.2.11.1"))
+        # CVE-2024-5535: 1.1.1 up to (excluding) 1.1.1za affects 1.1.1w
+        m = {"criteria": "cpe:2.3:a:openssl:openssl:*:*:*:*:*:*:*:*", "versionStartIncluding": "1.1.1", "versionEndExcluding": "1.1.1za"}
+        self.assertTrue(b._cpe_version_in(m, "1.1.1w"))
+        self.assertFalse(b._cpe_version_in({"criteria": "cpe:2.3:a:x:y:6.9.4:rc1:*:*:*:*:*:*"}, "6.9.4"))
+        self.assertTrue(b._cpe_version_in({"criteria": "cpe:2.3:a:x:y:1.3:*:*:*:*:*:*:*"}, "1.3.0"))
 
     def test_nvd_version_bounds(self):
         m = {"criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.4.5"}

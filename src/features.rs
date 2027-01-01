@@ -4,8 +4,10 @@
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
 
-/// (name, version) -> enabled features, for the packages of the current workspace; None when cargo metadata fails.
-pub fn from_cargo(manifest: Option<&str>) -> Result<HashMap<(String, String), HashSet<String>>, String> {
+pub type Features = HashMap<(String, String), HashSet<String>>;
+
+/// (name, version) -> enabled features, and the workspace root (where Cargo.lock is), from `cargo metadata`.
+pub fn from_cargo(manifest: Option<&str>) -> Result<(Features, String), String> {
     let mut cmd = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
     cmd.args(["metadata", "--format-version", "1", "--locked"]);
     if let Some(m) = manifest {
@@ -15,11 +17,18 @@ pub fn from_cargo(manifest: Option<&str>) -> Result<HashMap<(String, String), Ha
     if !out.status.success() {
         return Err(format!("cargo metadata failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
     }
-    parse(&out.stdout)
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata output: {e}"))?;
+    let root = v["workspace_root"].as_str().unwrap_or(".").to_string();
+    Ok((features_of(&v), root))
 }
 
-pub fn parse(json: &[u8]) -> Result<HashMap<(String, String), HashSet<String>>, String> {
+#[cfg(test)]
+pub fn parse(json: &[u8]) -> Result<Features, String> {
     let v: serde_json::Value = serde_json::from_slice(json).map_err(|e| format!("cargo metadata output: {e}"))?;
+    Ok(features_of(&v))
+}
+
+fn features_of(v: &serde_json::Value) -> Features {
     let mut ids: HashMap<&str, (String, String)> = HashMap::new();
     for p in v["packages"].as_array().into_iter().flatten() {
         if let (Some(id), Some(name), Some(version)) = (p["id"].as_str(), p["name"].as_str(), p["version"].as_str()) {
@@ -32,7 +41,7 @@ pub fn parse(json: &[u8]) -> Result<HashMap<(String, String), HashSet<String>>, 
         let features = node["features"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(String::from)).collect();
         out.insert(key.clone(), features);
     }
-    Ok(out)
+    out
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]

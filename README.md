@@ -21,10 +21,10 @@ records) and NVD.
 
 ## On `main` so far
 
-- `data/crates.tsv`: 15 bundling crates (curl-sys, openssl-src, libgit2-sys,
+- `data/crates.tsv`: 17 bundling crates (curl-sys, openssl-src, libgit2-sys,
   zstd-sys, bzip2-sys, librocksdb-sys, libheif-sys, libsqlite3-sys,
   expat-sys, freetype-sys, libz-sys, lzma-sys, pcre2-sys, libwebp-sys,
-  onig_sys), how to read their bundled version
+  onig_sys, lz4-sys, libnghttp2-sys), how to read their bundled version
   (build metadata such as `0.4.91+curl-8.22.0`, or the library's header in
   the `.crate` file), and when their build script compiles the bundled copy
   (read from each `build.rs`: always, with a feature, or when no system
@@ -37,10 +37,13 @@ records) and NVD.
   ranges).
   Checked against an independent oracle, RustSec's advisories for
   openssl-src (crate version ranges with CVE aliases;
-  `scripts/measure_openssl_oracle.py`, 2027-01-01): of 528 CVE x crate
-  version pairs RustSec lists, the index has 448; all 80 missing ones are
+  `scripts/measure_openssl_oracle.py`, 2027-01-01): of 539 CVE x crate
+  version pairs RustSec lists, the index has 448; 80 of the missing ones are
   OpenSSL 1.1.0 releases, which NVD no longer assessed for CVEs from 2021 on
-  (1.1.0 was end of life) - for maintained OpenSSL lines nothing is missed.
+  (1.1.0 was end of life), and 11 belong to one old openssl-src version
+  whose bundled OpenSSL version could not be read. The index also has CVEs
+  RustSec does not list (NVD assesses OpenSSL 1.1.1 against the paid
+  support releases 1.1.1za and later).
   Advisories of library parts a crate does not compile (zlib's MiniZip and
   untgz for libz-sys) are left out (`data/not-compiled.tsv`, checked
   against each build script).
@@ -64,9 +67,8 @@ expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-201
   the bundled copy is compiled when pkg-config finds no system expat
 ```
 
-A bundled OpenSSL whose branch is past its end of life (78 of 90
-openssl-src versions; dates from endoflife.date) is flagged: fixes released
-since are not assessed for it. The index is rebuilt daily
+A bundled OpenSSL whose branch is past its end of life (dates from
+endoflife.date) is flagged: public fixes stopped then. The index is rebuilt daily
 (`.github/workflows/data.yml`). Next: more crates
 (libssh2-sys with its development snapshot, lua-src with five Lua versions,
 ...), and updating the index without a new release.

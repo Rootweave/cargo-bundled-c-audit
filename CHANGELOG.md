@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Review 1: OpenSSL two-letter versions (1.1.1za) and pre-releases ordered; CPE updates and "-" handled; header
+  paths of older crate layouts; versions without a readable bundled version listed (not dropped), versions without C
+  sources skipped; freetype-sys, libz-sys (zlib-ng needs !stock-zlib), zstd-sys (rust-backend), libsqlite3-sys
+  (bundled-sqlcipher) rules; SQLite rows with several CVEs; NVD names without CVEs removed and checked on cache
+  reads; Cargo.lock from the workspace root; known crates at versions not in the index reported.
 - End of life of the bundled OpenSSL branch (endoflife.date), shown per finding: its later fixes are not assessed.
 - data/not-compiled.tsv: advisories of parts a crate does not compile (libz-sys: MiniZip, untgz), checked against
   build.rs, left out.

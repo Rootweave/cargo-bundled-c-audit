@@ -65,21 +65,18 @@ fn main() -> ExitCode {
         return usage("--lockfile and --manifest-path exclude each other");
     }
     // Features from cargo metadata unless only a lockfile was given.
-    let features = if lockfile.is_none() {
+    // Features and the workspace root (its Cargo.lock) from cargo metadata, unless only a lockfile was given.
+    let (features, lock) = if let Some(l) = lockfile {
+        (None, l)
+    } else {
         match features::from_cargo(manifest.as_deref()) {
-            Ok(f) => Some(f),
+            Ok((f, root)) => (Some(f), std::path::Path::new(&root).join("Cargo.lock").to_string_lossy().into_owned()),
             Err(e) => {
                 eprintln!("cargo-bundled-c-audit: {e}");
                 return ExitCode::from(2);
             }
         }
-    } else {
-        None
     };
-    let lock = lockfile.unwrap_or_else(|| match &manifest {
-        Some(m) => std::path::Path::new(m).with_file_name("Cargo.lock").to_string_lossy().into_owned(),
-        None => "Cargo.lock".into(),
-    });
     let text = match std::fs::read_to_string(&lock) {
         Ok(t) => t,
         Err(e) => {
@@ -134,9 +131,13 @@ fn main() -> ExitCode {
             } else {
                 format!("{} advisories ({}): {}", e.advisories.len(), e.source, e.advisories.join(", "))
             };
+            if e.library_version == "unknown" {
+                println!("{} {} may bundle {} (no bundled version could be read for this crate version; advisories not checked)", f.package.name, f.package.version, e.library);
+                continue;
+            }
             println!("{} {} bundles {} {}: {}", f.package.name, f.package.version, e.library, e.library_version, what);
             if let Some(eol) = &e.end_of_life {
-                println!("  {} {} reached its end of life on {eol}: fixes released since are not assessed for it", e.library, e.library_version);
+                println!("  {} {} reached its end of life on {eol}: public fixes stopped then (later CVEs may be unassessed for it, or fixed only in paid support releases)", e.library, e.library_version);
             }
             match f.compiled {
                 Some(c) => println!("  compiled in this build: {}", compiled_word(c)),
@@ -145,6 +146,12 @@ fn main() -> ExitCode {
                         println!("  the bundled copy is compiled {c}");
                     }
                 }
+            }
+        }
+        // Known bundling crates at versions the index does not have (newer than the index, or unreadable).
+        for p in &packages {
+            if idx.condition(&p.name).is_some() && idx.get(&p.name, &p.version).is_none() {
+                println!("{} {} bundles a C library, but this version is not in the index (update cargo-bundled-c-audit)", p.name, p.version);
             }
         }
         println!(
