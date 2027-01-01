@@ -1,25 +1,30 @@
-//! cargo bundled-c-audit [--lockfile PATH] [--json]
+//! cargo bundled-c-audit [--manifest-path PATH | --lockfile PATH] [--json]
 //!
 //! The C libraries that the `-sys` crates in a Cargo.lock bundle as source, their versions, and the advisories that
 //! apply to those versions (from the index shipped with this crate, data/index.tsv). Exit status: 0 no bundled library
 //! with advisories, 1 some, 2 the lockfile could not be read or wrong usage.
 
+mod features;
 mod index;
 mod lockfile;
 
+use features::Compiled;
+
 use std::process::ExitCode;
 
-const HELP: &str = "cargo bundled-c-audit [--lockfile PATH] [--json]
+const HELP: &str = "cargo bundled-c-audit [--manifest-path PATH | --lockfile PATH] [--json]
 
 The C libraries that the -sys crates in Cargo.lock bundle as source, their versions and the advisories that apply
-to them. A bundled copy is compiled only with some features or targets (e.g. curl-sys builds its bundled libcurl
-with the static-curl feature, or when no system libcurl is found); a crate that links a system library instead
-takes that library's vulnerabilities, not these.
+to them, and whether your build compiles the bundled copy. In a Cargo project (or with --manifest-path), the
+features each crate is built with come from `cargo metadata`; a crate whose bundled copy is not compiled does not
+count. A crate that links a system library instead takes that library's vulnerabilities, not these.
 
-  --lockfile PATH  the Cargo.lock to read (default: ./Cargo.lock)
-  --json           machine-readable output
+  --manifest-path PATH  the Cargo.toml of the project (default: the one cargo finds from the current directory)
+  --lockfile PATH       only read this Cargo.lock (no features: each crate's condition is printed instead)
+  --json                machine-readable output
 
-Exit status: 0 no bundled library with advisories, 1 some, 2 the lockfile could not be read or wrong usage.";
+Exit status: 0 no compiled (or possibly compiled) bundled library with advisories, 1 some, 2 the lockfile or
+cargo metadata could not be read, or wrong usage.";
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -27,7 +32,8 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("bundled-c-audit") {
         args.remove(0);
     }
-    let mut lock = String::from("Cargo.lock");
+    let mut lockfile: Option<String> = None;
+    let mut manifest: Option<String> = None;
     let mut json = false;
     let mut i = 0;
     while i < args.len() {
@@ -41,17 +47,39 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--json" => json = true,
-            "--lockfile" => {
+            "--lockfile" | "--manifest-path" => {
+                let flag = args[i].clone();
                 i += 1;
-                match args.get(i) {
-                    Some(p) => lock = p.clone(),
-                    None => return usage("--lockfile needs a path"),
+                let Some(p) = args.get(i) else { return usage(&format!("{flag} needs a path")) };
+                if flag == "--lockfile" {
+                    lockfile = Some(p.clone());
+                } else {
+                    manifest = Some(p.clone());
                 }
             }
             other => return usage(&format!("unknown argument {other}")),
         }
         i += 1;
     }
+    if lockfile.is_some() && manifest.is_some() {
+        return usage("--lockfile and --manifest-path exclude each other");
+    }
+    // Features from cargo metadata unless only a lockfile was given.
+    let features = if lockfile.is_none() {
+        match features::from_cargo(manifest.as_deref()) {
+            Ok(f) => Some(f),
+            Err(e) => {
+                eprintln!("cargo-bundled-c-audit: {e}");
+                return ExitCode::from(2);
+            }
+        }
+    } else {
+        None
+    };
+    let lock = lockfile.unwrap_or_else(|| match &manifest {
+        Some(m) => std::path::Path::new(m).with_file_name("Cargo.lock").to_string_lossy().into_owned(),
+        None => "Cargo.lock".into(),
+    });
     let text = match std::fs::read_to_string(&lock) {
         Ok(t) => t,
         Err(e) => {
@@ -61,28 +89,43 @@ fn main() -> ExitCode {
     };
     let packages = lockfile::packages(&text);
     let idx = index::Index::shipped();
-    let findings: Vec<(&lockfile::Package, &index::Entry)> =
-        packages.iter().filter_map(|p| idx.get(&p.name, &p.version).map(|e| (p, e))).collect();
-    let with_advisories = findings.iter().filter(|(_, e)| !e.advisories.is_empty()).count();
+    let findings: Vec<Finding> = packages
+        .iter()
+        .filter_map(|p| {
+            let e = idx.get(&p.name, &p.version)?;
+            let compiled = features.as_ref().and_then(|f| {
+                let fs = f.get(&(p.name.clone(), p.version.clone()))?;
+                features::evaluate(idx.rule(&p.name)?, fs)
+            });
+            Some(Finding { package: p, entry: e, compiled })
+        })
+        .collect();
+    let counts = |f: &&Finding| !f.entry.advisories.is_empty() && !matches!(f.compiled, Some(Compiled::No) | Some(Compiled::OtherLibrary));
+    let with_advisories = findings.iter().filter(counts).count();
     if json {
         let items: Vec<String> = findings
             .iter()
-            .map(|(p, e)| {
+            .map(|f| {
                 format!(
-                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"bundled_copy_compiled\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
-                    quote(&p.name),
-                    quote(&p.version),
-                    quote(&e.library),
-                    quote(&e.library_version),
-                    quote(idx.condition(&p.name).unwrap_or("")),
-                    quote(&e.source),
-                    e.advisories.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
+                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"compiled\":{},\"bundled_copy_compiled\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
+                    quote(&f.package.name),
+                    quote(&f.package.version),
+                    quote(&f.entry.library),
+                    quote(&f.entry.library_version),
+                    match f.compiled {
+                        Some(c) => quote(compiled_word(c)),
+                        None => "null".into(),
+                    },
+                    quote(idx.condition(&f.package.name).unwrap_or("")),
+                    quote(&f.entry.source),
+                    f.entry.advisories.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
                 )
             })
             .collect();
         println!("[{}]", items.join(","));
     } else {
-        for (p, e) in &findings {
+        for f in &findings {
+            let e = f.entry;
             let what = if e.source == "unknown" {
                 format!("advisories for {} not checked yet", e.library)
             } else if e.advisories.is_empty() {
@@ -90,23 +133,45 @@ fn main() -> ExitCode {
             } else {
                 format!("{} advisories ({}): {}", e.advisories.len(), e.source, e.advisories.join(", "))
             };
-            println!("{} {} bundles {} {}: {}", p.name, p.version, e.library, e.library_version, what);
-            if let Some(c) = idx.condition(&p.name) {
-                println!("  the bundled copy is compiled {c}");
+            println!("{} {} bundles {} {}: {}", f.package.name, f.package.version, e.library, e.library_version, what);
+            match f.compiled {
+                Some(c) => println!("  compiled in this build: {}", compiled_word(c)),
+                None => {
+                    if let Some(c) = idx.condition(&f.package.name) {
+                        println!("  the bundled copy is compiled {c}");
+                    }
+                }
             }
         }
         println!(
-            "{} packages in {}; {} bundle a C library the index knows; {} with advisories.",
+            "{} packages in {}; {} bundle a C library the index knows; {} with advisories{}.",
             packages.len(),
             lock,
             findings.len(),
-            with_advisories
+            with_advisories,
+            if features.is_some() { " (compiled or possibly compiled in this build)" } else { "" }
         );
     }
     if with_advisories > 0 {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+struct Finding<'a> {
+    package: &'a lockfile::Package,
+    entry: &'a index::Entry,
+    /// From the package's features (None without cargo metadata).
+    compiled: Option<Compiled>,
+}
+
+fn compiled_word(c: Compiled) -> &'static str {
+    match c {
+        Compiled::Yes => "yes",
+        Compiled::No => "no (links the system library)",
+        Compiled::IfNoSystemLibrary => "only if the build finds no system library",
+        Compiled::OtherLibrary => "no (builds another library instead)",
     }
 }
 

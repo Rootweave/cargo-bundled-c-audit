@@ -1,15 +1,17 @@
-# crate	library	rule	argument	bundled_copy_compiled
+# crate	library	rule	argument	bundled_copy_compiled	rule_with_features
 # rule "meta": the bundled library's version is in the crate version's build metadata; argument: regex with one group.
 # rule "header": read from a file in the .crate; argument: file path regex <SPACE> version regex (groups joined by ".").
 # bundled_copy_compiled: when the crate's build script compiles the bundled copy (read from its build.rs, latest version).
-curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+)	with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)
-openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?)	always (it is in the lockfile only when openssl-sys's vendored feature is on)
-libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$	with the vendored or zlib-ng-compat feature, or when no matching system libgit2 is found (pkg-config)
-zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+)	unless the pkg-config feature (without vendored) or ZSTD_SYS_USE_PKG_CONFIG is set
-bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+)	on Windows; elsewhere with the static feature or when pkg-config finds no bzip2
-librocksdb-sys	rocksdb	meta	\+(\d+\.\d+\.\d+)	always
-libheif-sys	libheif	meta	\+(\d+\.\d+\.\d+)	with the embedded-libheif feature
-libsqlite3-sys	sqlite	header	sqlite3/sqlite3\.h$ #define SQLITE_VERSION\s+"(\d+\.\d+\.\d+)"	with the bundled (or, on Windows, bundled-windows) feature
-expat-sys	expat	header	expat/lib/expat\.h$ #define XML_MAJOR_VERSION\s+(\d+)[\s\S]*?#define XML_MINOR_VERSION\s+(\d+)[\s\S]*?#define XML_MICRO_VERSION\s+(\d+)	when pkg-config finds no system expat
-freetype-sys	freetype	header	freetype2/include/freetype/freetype\.h$ #define FREETYPE_MAJOR\s+(\d+)[\s\S]*?#define FREETYPE_MINOR\s+(\d+)[\s\S]*?#define FREETYPE_PATCH\s+(\d+)	with the bundled feature (recent versions; older ones build it when pkg-config finds no FreeType)
-libz-sys	zlib	header	src/zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"	with the static feature or when no system zlib is found (pkg-config); the zlib-ng feature builds zlib-ng instead
+# rule_with_features: clauses in order - yes_if:F / no_if:F / other_if:F (F: features joined by &, ! negates), then
+#   else:yes|no|fallback (fallback: compiled only when the build finds no system library).
+curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+)	with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)	yes_if:static-curl;else:fallback
+openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?)	always (it is in the lockfile only when openssl-sys's vendored feature is on)	else:yes
+libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$	with the vendored or zlib-ng-compat feature, or when no matching system libgit2 is found (pkg-config)	yes_if:vendored;yes_if:zlib-ng-compat;else:fallback
+zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+)	unless the pkg-config feature (without vendored) or ZSTD_SYS_USE_PKG_CONFIG is set	no_if:pkg-config&!vendored;else:yes
+bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+)	on Windows; elsewhere with the static feature or when pkg-config finds no bzip2	no_if:__disabled;yes_if:static;else:fallback
+librocksdb-sys	rocksdb	meta	\+(\d+\.\d+\.\d+)	always	else:yes
+libheif-sys	libheif	meta	\+(\d+\.\d+\.\d+)	with the embedded-libheif feature	yes_if:embedded-libheif;else:no
+libsqlite3-sys	sqlite	header	sqlite3/sqlite3\.h$ #define SQLITE_VERSION\s+"(\d+\.\d+\.\d+)"	with the bundled (or, on Windows, bundled-windows) feature	yes_if:bundled;yes_if:bundled-windows;else:no
+expat-sys	expat	header	expat/lib/expat\.h$ #define XML_MAJOR_VERSION\s+(\d+)[\s\S]*?#define XML_MINOR_VERSION\s+(\d+)[\s\S]*?#define XML_MICRO_VERSION\s+(\d+)	when pkg-config finds no system expat	else:fallback
+freetype-sys	freetype	header	freetype2/include/freetype/freetype\.h$ #define FREETYPE_MAJOR\s+(\d+)[\s\S]*?#define FREETYPE_MINOR\s+(\d+)[\s\S]*?#define FREETYPE_PATCH\s+(\d+)	with the bundled feature (recent versions; older ones build it when pkg-config finds no FreeType)	yes_if:bundled;else:no
+libz-sys	zlib	header	src/zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"	with the static feature or when no system zlib is found (pkg-config); the zlib-ng feature builds zlib-ng instead	other_if:zlib-ng;yes_if:static;else:fallback

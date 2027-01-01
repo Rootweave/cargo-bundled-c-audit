@@ -13,15 +13,22 @@ pub struct Entry {
 
 pub struct Index {
     by: HashMap<(String, String), Entry>,
-    /// Per crate: when its build script compiles the bundled copy (data/crates.tsv).
+    /// Per crate: when its build script compiles the bundled copy (data/crates.tsv), in words and as a rule.
     conditions: HashMap<String, String>,
+    rules: HashMap<String, String>,
 }
 
 impl Index {
     pub fn shipped() -> Index {
         let mut idx = Index::parse(include_str!("../data/index.tsv"));
-        idx.conditions = conditions(include_str!("../data/crates.tsv"));
+        idx.conditions = column(include_str!("../data/crates.tsv"), 4);
+        idx.rules = column(include_str!("../data/crates.tsv"), 5);
         idx
+    }
+
+    /// The crate's rule for deciding from its features whether the bundled copy is compiled.
+    pub fn rule(&self, name: &str) -> Option<&str> {
+        self.rules.get(name).map(String::as_str)
     }
 
     /// When the crate compiles its bundled copy, if known.
@@ -45,7 +52,7 @@ impl Index {
                 Entry { library: f[2].into(), library_version: f[3].into(), source: f[4].into(), advisories },
             );
         }
-        Index { by, conditions: HashMap::new() }
+        Index { by, conditions: HashMap::new(), rules: HashMap::new() }
     }
 
     pub fn get(&self, name: &str, version: &str) -> Option<&Entry> {
@@ -53,13 +60,13 @@ impl Index {
     }
 }
 
-/// crate -> bundled_copy_compiled (the fifth column of data/crates.tsv).
-fn conditions(text: &str) -> HashMap<String, String> {
+/// crate -> the given column of data/crates.tsv.
+fn column(text: &str, n: usize) -> HashMap<String, String> {
     text.lines()
         .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
         .filter_map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            (f.len() >= 5).then(|| (f[0].to_string(), f[4].to_string()))
+            (f.len() > n).then(|| (f[0].to_string(), f[n].to_string()))
         })
         .collect()
 }
@@ -83,6 +90,8 @@ mod tests {
         for line in include_str!("../data/crates.tsv").lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
             let name = line.split('\t').next().unwrap();
             assert!(idx.condition(name).is_some(), "{name}");
+            let rule = idx.rule(name).unwrap_or_else(|| panic!("{name}: no rule"));
+            assert!(crate::features::evaluate(rule, &Default::default()).is_some(), "{name}: bad rule");
         }
     }
 }
