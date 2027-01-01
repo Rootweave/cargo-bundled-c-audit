@@ -37,6 +37,9 @@ fn findings_exit_status_and_json() {
     assert!(v[0]["compiled"].is_null());
     assert_eq!(v[0]["counts"], true); // curl-sys: compiled unless a system libcurl is found
     assert!(!v[0]["advisories"].as_array().unwrap().is_empty());
+    // With the system libraries installed, curl-sys (fallback) does not count.
+    let (code, _, _) = run(&["--lockfile", &lock, "--system-libraries"]);
+    assert_eq!(code, 0);
     // Nothing known: exit 0.
     let clean = lockfile(&dir, &[("serde", "1.0.0")]);
     let (code, out, _) = run(&["--lockfile", &clean]);

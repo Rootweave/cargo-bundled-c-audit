@@ -23,6 +23,8 @@ count. A crate that links a system library instead takes that library's vulnerab
   --manifest-path PATH  the Cargo.toml of the project (default: the one cargo finds from the current directory)
   --lockfile PATH       only read this Cargo.lock (no features: each crate's condition is printed instead)
   --json                machine-readable output
+  --system-libraries    the build machine has the system libraries (pkg-config finds them): copies compiled only
+                        when no system library is found do not count
   --cyclonedx IN OUT    write the CycloneDX JSON SBOM IN (e.g. from cargo-cyclonedx) to OUT with the bundled C
                         libraries added under their -sys crates (CPE, pkg:generic purl) and their advisories as
                         vulnerabilities; copies this build does not compile are left out
@@ -39,6 +41,7 @@ fn main() -> ExitCode {
     let mut lockfile: Option<String> = None;
     let mut manifest: Option<String> = None;
     let mut json = false;
+    let mut system_libraries = false;
     let mut cdx: Option<(String, String)> = None;
     let mut i = 0;
     while i < args.len() {
@@ -52,6 +55,7 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--json" => json = true,
+            "--system-libraries" => system_libraries = true,
             "--cyclonedx" => {
                 let (Some(a), Some(b)) = (args.get(i + 1), args.get(i + 2)) else { return usage("--cyclonedx needs an input and an output path") };
                 cdx = Some((a.clone(), b.clone()));
@@ -136,7 +140,7 @@ fn main() -> ExitCode {
         }
         let bundled: Vec<cyclonedx::Bundled> = findings
             .iter()
-            .filter(|f| f.entry.library_version != "unknown" && f.counts())
+            .filter(|f| f.entry.library_version != "unknown" && f.counts(system_libraries))
             .map(|f| cyclonedx::Bundled {
                 crate_name: &f.package.name,
                 crate_version: &f.package.version,
@@ -154,7 +158,7 @@ fn main() -> ExitCode {
         }
         eprintln!("{output}: {added} bundled C libraries added");
     }
-    let counts = |f: &&Finding| !f.entry.advisories.is_empty() && f.counts();
+    let counts = |f: &&Finding| !f.entry.advisories.is_empty() && f.counts(system_libraries);
     let with_advisories = findings.iter().filter(counts).count();
     if json {
         let items: Vec<String> = findings
@@ -170,7 +174,7 @@ fn main() -> ExitCode {
                         Some(c) => quote(compiled_word(c)),
                         None => "null".into(),
                     },
-                    f.counts(),
+                    f.counts(system_libraries),
                     quote(idx.condition(&f.package.name).unwrap_or("")),
                     f.entry.end_of_life.as_deref().map(quote).unwrap_or_else(|| "null".into()),
                     quote(&f.entry.source),
@@ -238,9 +242,14 @@ struct Finding<'a> {
 }
 
 impl Finding<'_> {
-    /// Whether the bundled copy is (or may be) compiled: from the features, else from the crate's default.
-    fn counts(&self) -> bool {
-        !matches!(self.compiled.or(self.default_compiled), Some(Compiled::No) | Some(Compiled::OtherLibrary) | Some(Compiled::OtherVersion))
+    /// Whether the bundled copy is (or may be) compiled: from the features, else from the crate's default. With
+    /// `system_libraries`, copies compiled only when no system library is found do not count.
+    fn counts(&self, system_libraries: bool) -> bool {
+        match self.compiled.or(self.default_compiled) {
+            Some(Compiled::No) | Some(Compiled::OtherLibrary) | Some(Compiled::OtherVersion) => false,
+            Some(Compiled::IfNoSystemLibrary) => !system_libraries,
+            _ => true,
+        }
     }
 }
 

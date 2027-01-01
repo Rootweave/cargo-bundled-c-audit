@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- --system-libraries: fallback copies do not count when the build machine has the system libraries.
 - turbojpeg-sys (libjpeg-turbo).
 - rdkafka-sys (librdkafka; advisories not checked yet: no NVD name found), zeromq-src (libzmq).
 - lua-src: one row per bundled Lua version; the one the depending crate's lua5x feature selects is compiled.
