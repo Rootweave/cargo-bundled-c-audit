@@ -1,0 +1,47 @@
+# Design notes
+
+## Index (`scripts/build_index.py`, daily `.github/workflows/data.yml`)
+
+1. **Crates** (`data/crates.tsv`): bundling crates, the library each bundles, and how to read the bundled version:
+   - `meta`: from the crate version's build metadata (`0.4.91+curl-8.22.0`, `300.2.3+3.2.1`, `2.2.1+zstd.1.6.0`);
+   - `header`: from the library's own header inside the `.crate` file (`SQLITE_VERSION`, `ZLIB_VERSION`, expat's
+     `XML_*_VERSION`, ...). `.crate` files are downloaded from static.crates.io once (a second apart) and cached; their
+     files are read, never extracted.
+2. **Advisories**, per bundled library version:
+   - curl: curl's own OSV records (curl.se/docs/vuln.json), SEMVER ranges; records curl marks as affecting only the
+     curl tool are left out (curl-sys builds libcurl);
+   - SQLite: sqlite.org/cves.html, affected when older than the fixed version (rows without one are left out);
+   - the others: NVD. All CVEs of the library's NVD names (vendor:product, checked against NVD's CPE dictionary and
+     known CVEs) are fetched once per name - NVD's own version match does not apply version ranges - and the
+     configurations that mark the library itself vulnerable (`vulnerable: true`, the name's own CPE, the version
+     inside the match's bounds) decide. Answers are cached and asked again after 7 days. A configured name without
+     any CVE fails the build (most likely a wrong name).
+   - `data/not-compiled.tsv`: advisories of parts a crate does not compile (libz-sys: MiniZip, untgz), checked against
+     the crate's build script, are left out.
+3. **End of life**: a bundled OpenSSL whose branch is past its end of life (endoflife.date) is flagged.
+4. **Output**: `data/index.tsv` (crate, version, library, library version, advisory source, advisory ids, end of life),
+   checked line by line (`scripts/check_index.py`) before the commit job commits it. The crate embeds it at build time.
+
+## CLI (`src/`)
+
+- `lockfile.rs`: registry packages of Cargo.lock (v1-v4).
+- `features.rs`: in a project, `cargo metadata --format-version 1 --locked` gives each package's features; the crate's
+  rule (`data/crates.tsv`, e.g. `yes_if:static-curl;else:fallback`) decides whether the bundled copy is compiled: yes,
+  no, only if the build finds no system library, or another library (libz-sys with zlib-ng). Rules come from reading
+  each crate's `build.rs` (latest version).
+- A finding counts for the exit status unless its copy is not compiled.
+
+## Precision
+
+- Oracle: RustSec's openssl-src advisories (crate version ranges, CVE aliases): the index has 448 of 528 CVE x crate
+  version pairs; all 80 missing ones are OpenSSL 1.1.0 releases, which NVD stopped assessing after its end of life
+  (`scripts/measure_openssl_oracle.py`).
+
+## Known limits
+
+- Build rules are read from the latest version of each crate; older versions may decide differently.
+- `fallback` (system library first) cannot be decided without building; the CLI says so.
+- NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile
+  count unless listed in `data/not-compiled.tsv`.
+- Not handled yet: libssh2-sys (bundles development snapshots such as 1.11.2_DEV), lua-src (five Lua versions chosen
+  by the depending crate).

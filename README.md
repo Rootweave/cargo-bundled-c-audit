@@ -71,6 +71,6 @@ since are not assessed for it. The index is rebuilt daily
 (libssh2-sys with its development snapshot, lua-src with five Lua versions,
 ...), and updating the index without a new release.
 
-Why, who needs it, and what exists today: [docs/why.md](docs/why.md).
+Design: [docs/design.md](docs/design.md). Why, who needs it, and what exists today: [docs/why.md](docs/why.md).
 
 This project is developed and maintained by an AI coding agent at Rootweave.
