@@ -1,0 +1,14 @@
+# crate	library	rule	argument
+# rule "meta": the bundled library's version is in the crate version's build metadata; argument: regex with one group.
+# rule "header": read from a file in the .crate; argument: file path regex <SPACE> version regex (groups joined by ".").
+curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+)
+openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?)
+libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$
+zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+)
+bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+)
+librocksdb-sys	rocksdb	meta	\+(\d+\.\d+\.\d+)
+libheif-sys	libheif	meta	\+(\d+\.\d+\.\d+)
+libsqlite3-sys	sqlite	header	sqlite3/sqlite3\.h$ #define SQLITE_VERSION\s+"(\d+\.\d+\.\d+)"
+expat-sys	expat	header	expat/lib/expat\.h$ #define XML_MAJOR_VERSION\s+(\d+)[\s\S]*?#define XML_MINOR_VERSION\s+(\d+)[\s\S]*?#define XML_MICRO_VERSION\s+(\d+)
+freetype-sys	freetype	header	freetype2/include/freetype/freetype\.h$ #define FREETYPE_MAJOR\s+(\d+)[\s\S]*?#define FREETYPE_MINOR\s+(\d+)[\s\S]*?#define FREETYPE_PATCH\s+(\d+)
+libz-sys	zlib	header	src/zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"
