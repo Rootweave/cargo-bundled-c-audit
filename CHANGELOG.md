@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- turbojpeg-sys (libjpeg-turbo).
 - rdkafka-sys (librdkafka; advisories not checked yet: no NVD name found), zeromq-src (libzmq).
 - lua-src: one row per bundled Lua version; the one the depending crate's lua5x feature selects is compiled.
 - Review 2: curl -DEV snapshots as pre-releases, libssh2 version from RELEASE-NOTES, older libssh2/libusb layouts

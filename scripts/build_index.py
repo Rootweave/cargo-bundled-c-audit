@@ -193,6 +193,7 @@ NVD_NAMES = {
     "libusb": ["libusb:libusb"],
     "lua": ["lua:lua"],
     "libzmq": ["zeromq:libzmq"],
+    "libjpeg-turbo": ["libjpeg-turbo:libjpeg-turbo"],
 }
 
 

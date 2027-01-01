@@ -29,3 +29,4 @@ libusb1-sys	libusb	header	libusb/libusb/version\.h$ #define LIBUSB_MAJOR\s+(\d+)
 lua-src	lua	dirs	^[^/]+/lua-(\d+\.\d+\.\d+)/	one of the bundled Lua versions, chosen by the depending crate (mlua-sys: the lua51 ... lua55 features)	variant_feature:lua
 rdkafka-sys	librdkafka	meta	\+(\d+\.\d+\.\d+)$	unless the dynamic-linking feature is on (then the system librdkafka)	no_if:dynamic-linking;else:yes
 zeromq-src	libzmq	meta	\+(\d+\.\d+\.\d+)$	always (a build helper; it is in the lockfile when zmq-sys builds the vendored libzmq)	else:yes
+turbojpeg-sys	libjpeg-turbo	header	libjpeg-turbo/CMakeLists\.txt$ set\(VERSION\s+(\d+\.\d+\.\d+)\)	with the cmake feature (a default), unless TURBOJPEG_SOURCE selects pkg-config or explicit paths	yes_if:cmake;else:no

@@ -1005,6 +1005,15 @@ sdl2-sys	0.37.0	sdl2	2.26.4	NVD
 sdl2-sys	0.38.0	sdl2	2.26.4	NVD		
 sdl2-sys	0.38.1	sdl2	2.26.4	NVD		
 sdl2-sys	0.39.0	sdl2	2.32.10	NVD		
+turbojpeg-sys	0.2.0	libjpeg-turbo	2.1.3	NVD		
+turbojpeg-sys	0.2.1	libjpeg-turbo	2.1.3	NVD		
+turbojpeg-sys	0.2.2	libjpeg-turbo	2.1.3	NVD		
+turbojpeg-sys	0.2.3	libjpeg-turbo	2.1.3	NVD		
+turbojpeg-sys	1.0.0	libjpeg-turbo	3.0.1	NVD		
+turbojpeg-sys	1.0.0-pre.0	libjpeg-turbo	3.0.1	NVD		
+turbojpeg-sys	1.0.1	libjpeg-turbo	3.0.1	NVD		
+turbojpeg-sys	1.1.1	libjpeg-turbo	3.1.0	NVD		
+turbojpeg-sys	1.2.0	libjpeg-turbo	3.1.0	NVD		
 zeromq-src	0.1.10+4.3.2	libzmq	4.3.2	NVD	CVE-2020-15166,CVE-2021-20234,CVE-2021-20235,CVE-2021-20237	
 zeromq-src	0.1.4-preview+4.3.2	libzmq	4.3.2	NVD	CVE-2020-15166,CVE-2021-20234,CVE-2021-20235,CVE-2021-20237	
 zeromq-src	0.1.5-preview+4.3.2	libzmq	4.3.2	NVD	CVE-2020-15166,CVE-2021-20234,CVE-2021-20235,CVE-2021-20237	
