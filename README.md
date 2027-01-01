@@ -69,9 +69,9 @@ versions and one for libsqlite3-sys 0.30.1.
   Advisories of library parts a crate does not compile (zlib's MiniZip and
   untgz for libz-sys) are left out (`data/not-compiled.tsv`, checked
   against each build script).
-- The CLI: in a Cargo project, `cargo run --manifest-path
-  path/to/cargo-bundled-c-audit/Cargo.toml -- --manifest-path Cargo.toml`
-  (after release: `cargo bundled-c-audit`) reads Cargo.lock and the
+- The CLI (to try it before the release: `cargo install --git
+  https://github.com/Rootweave/cargo-bundled-c-audit`; then, in a Cargo
+  project, `cargo bundled-c-audit`) reads Cargo.lock and the
   features from `cargo metadata` and says per bundling crate whether this
   build compiles the bundled copy (copies not compiled do not count);
   `--lockfile PATH` reads a lockfile alone and prints each crate's
