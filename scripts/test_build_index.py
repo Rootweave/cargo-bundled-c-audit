@@ -16,6 +16,12 @@ class Matching(unittest.TestCase):
         self.assertTrue(b.semver_affected("9.0.0", [{"type": "SEMVER", "events": [{"introduced": "8.0.0"}]}]))
         self.assertFalse(b.semver_affected("9.0.0", [{"type": "GIT", "events": [{"introduced": "0"}]}]))
 
+    def test_letter_versions(self):
+        self.assertLess(b.key("1.1.1w"), b.key("1.1.1x"))
+        self.assertLess(b.key("1.1.1"), b.key("1.1.1a"))
+        self.assertLess(b.key("1.1.1w"), b.key("3.0.0"))
+        self.assertEqual(b.key("1.4"), b.key("1.4.0"))
+
     def test_nvd_version_bounds(self):
         m = {"criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.4.5"}
         self.assertTrue(b._cpe_version_in(m, "2.1.0"))
@@ -28,9 +34,9 @@ class Matching(unittest.TestCase):
 
     def test_only_vulnerable_matches_of_the_library_itself(self):
         import time
-        cache = {"libexpat:expat:2.1.0": {"fetched": time.time(), "vulnerabilities": [
+        cache = {"libexpat:expat": {"fetched": time.time(), "vulnerabilities": [], }, "libexpat_project:libexpat": {"fetched": time.time(), "vulnerabilities": [
             {"cve": {"id": "CVE-A", "configurations": [{"nodes": [{"cpeMatch": [
-                {"vulnerable": True, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.2.0"}]}]}]}},
+                {"vulnerable": True, "criteria": "cpe:2.3:a:libexpat_project:libexpat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.2.0"}]}]}]}},
             {"cve": {"id": "CVE-B", "configurations": [{"nodes": [{"cpeMatch": [
                 {"vulnerable": True, "criteria": "cpe:2.3:a:other:app:1.0:*:*:*:*:*:*:*"},
                 {"vulnerable": False, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*"}]}]}]}},

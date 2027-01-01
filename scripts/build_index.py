@@ -60,7 +60,11 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
 
 
 def key(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+    """Comparable version: numbers, and a letter right after the last number as one more step (OpenSSL's 1.1.1w sorts
+    after 1.1.1 and before 1.1.1x)."""
+    nums = [int(x) for x in re.findall(r"\d+", v)[:4]]
+    m = re.search(r"\d([a-z])(?:$|[^a-z])", v)
+    return tuple(nums + [0] * (4 - len(nums)) + [ord(m.group(1)) - 96 if m else 0])
 
 
 def semver_affected(version: str, ranges: list[dict]) -> bool:
@@ -100,7 +104,7 @@ def sqlite_advisories() -> list[tuple[str, str]]:
 
 #: NVD's names for the libraries (vendor:product; several where NVD uses more than one).
 NVD_NAMES = {
-    "expat": ["libexpat:expat"],
+    "expat": ["libexpat_project:libexpat", "libexpat:expat"],
     "freetype": ["freetype:freetype", "freetype:freetype2"],
     "zlib": ["zlib:zlib", "gnu:zlib"],
     "libgit2": ["libgit2:libgit2"],
@@ -138,27 +142,12 @@ NVD_TTL = 7 * 24 * 3600
 
 def nvd_advisories(library: str, version: str, cache: dict, pause: float = 6.5) -> list[str]:
     """CVEs whose NVD configurations mark library@version vulnerable (vulnerable=true matches of the library's own
-    name and version; "running with" platform entries do not count). Answers are cached per (name, version)."""
+    name, the version within the match's bounds; "running with" platform entries do not count). NVD's version match
+    does not apply version ranges, so all CVEs of each name are fetched (cached, refreshed after NVD_TTL) and the
+    ranges are evaluated here."""
     ids: set[str] = set()
-    now = time.time()
     for name in NVD_NAMES[library]:
-        ck = f"{name}:{version}"
-        entry = cache.get(ck)
-        # Answers older than NVD_TTL are asked again (new CVEs for old versions appear over time); an entry without a
-        # time stamp (older cache format) counts as old.
-        if not isinstance(entry, dict) or now - entry.get("fetched", 0) > NVD_TTL:
-            url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" + urllib.parse.urlencode(
-                {"virtualMatchString": f"cpe:2.3:a:{name}:{version}", "resultsPerPage": 2000})
-            for attempt in range(4):
-                try:
-                    cache[ck] = {"fetched": now, "vulnerabilities": json.loads(get(url)).get("vulnerabilities", [])}
-                    break
-                except Exception:  # noqa: BLE001 - NVD rate limits (403/503): wait and retry
-                    time.sleep(30 * (attempt + 1))
-            else:
-                raise RuntimeError(f"NVD did not answer for {ck}")
-            time.sleep(pause)  # NVD asks for at most 5 requests per 30 s without an API key
-        for item in cache[ck]["vulnerabilities"]:
+        for item in _nvd_cves(name, cache, pause):
             cve = item["cve"]
             for conf in cve.get("configurations", []):
                 for node in conf.get("nodes", []):
@@ -166,6 +155,34 @@ def nvd_advisories(library: str, version: str, cache: dict, pause: float = 6.5) 
                         if m.get("vulnerable") and ":".join(m["criteria"].split(":")[3:5]) == name and _cpe_version_in(m, version):
                             ids.add(cve["id"])
     return sorted(ids)
+
+
+def _nvd_cves(name: str, cache: dict, pause: float) -> list[dict]:
+    """All CVEs whose configurations name vendor:product (paged, 2,000 per page)."""
+    entry = cache.get(name)
+    now = time.time()
+    if isinstance(entry, dict) and now - entry.get("fetched", 0) <= NVD_TTL:
+        return entry["vulnerabilities"]
+    items: list[dict] = []
+    start = 0
+    while True:
+        url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" + urllib.parse.urlencode(
+            {"virtualMatchString": f"cpe:2.3:a:{name}", "resultsPerPage": 2000, "startIndex": start})
+        for attempt in range(4):
+            try:
+                page = json.loads(get(url))
+                break
+            except Exception:  # noqa: BLE001 - NVD rate limits (403/503): wait and retry
+                time.sleep(30 * (attempt + 1))
+        else:
+            raise RuntimeError(f"NVD did not answer for {name}")
+        time.sleep(pause)  # NVD asks for at most 5 requests per 30 s without an API key
+        items += page.get("vulnerabilities", [])
+        start += page.get("resultsPerPage", 0) or 2000
+        if start >= page.get("totalResults", 0):
+            break
+    cache[name] = {"fetched": now, "vulnerabilities": items}
+    return items
 
 
 def curl_advisories() -> list[dict]:
@@ -179,10 +196,8 @@ def main(argv: list[str]) -> int:
     sqlite = sqlite_advisories()
     nvd_path = os.path.join(cache, "nvd-cache.json")
     nvd_cache: dict = json.load(open(nvd_path)) if os.path.exists(nvd_path) else {}
-    # Older cache format (a plain list per key): dated by the cache file's modification time.
-    for ck, entry in list(nvd_cache.items()):
-        if isinstance(entry, list):
-            nvd_cache[ck] = {"fetched": os.path.getmtime(nvd_path), "vulnerabilities": entry}
+    # Per-version entries of an older cache format are of no use now.
+    nvd_cache = {k: v for k, v in nvd_cache.items() if k.count(":") == 1}
     out = []
     failures = 0
     for crate, library, rule, arg in table():
