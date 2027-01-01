@@ -56,5 +56,46 @@ class Matching(unittest.TestCase):
         self.assertEqual(b.nvd_advisories("expat", "2.1.0", cache, pause=0), ["CVE-A"])
 
 
+
+def _crate(path, files):
+    """A synthetic .crate (gzip tar) with the given name -> bytes members."""
+    import io
+    import tarfile
+    with tarfile.open(path, "w:gz") as t:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+
+
+class CrateFiles(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+
+    def test_header_tarball_and_not_bundled(self):
+        import io
+        import tarfile
+        _crate(os.path.join(self.dir, "x-sys-1.0.0.crate"), {"x-sys-1.0.0/src/zlib/zlib.h": b'#define ZLIB_VERSION "1.3.1"\n', "x-sys-1.0.0/src/zlib/inflate.c": b""})
+        self.assertEqual(b.bundled_from_header("x-sys", "1.0.0", r'src/zlib(?:-[\d.]+)?/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"', self.dir), "1.3.1")
+        # Sources as a tarball inside the crate.
+        inner = io.BytesIO()
+        with tarfile.open(fileobj=inner, mode="w:gz") as t:
+            data = b"#define LIBUSB_MAJOR 1\n#define LIBUSB_MINOR 0\n#define LIBUSB_MICRO 22\n"
+            info = tarfile.TarInfo("libusb-1.0.22/libusb/version.h")
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+        _crate(os.path.join(self.dir, "u-sys-0.3.0.crate"), {"u-sys-0.3.0/libusb/libusb-1.0.22.tar.gz": inner.getvalue()})
+        arg = r"libusb/libusb/version\.h$ #define LIBUSB_MAJOR\s+(\d+)[\s\S]*?#define LIBUSB_MINOR\s+(\d+)[\s\S]*?#define LIBUSB_MICRO\s+(\d+)"
+        self.assertEqual(b.bundled_from_header("u-sys", "0.3.0", arg, self.dir), "1.0.22")
+        # No C sources and no tarball: not bundled.
+        _crate(os.path.join(self.dir, "n-sys-0.1.0.crate"), {"n-sys-0.1.0/src/lib.rs": b""})
+        self.assertEqual(b.bundled_from_header("n-sys", "0.1.0", arg, self.dir), b.NOT_BUNDLED)
+
+    def test_versions_side_by_side(self):
+        _crate(os.path.join(self.dir, "lua-src-550.0.0.crate"), {"lua-src-550.0.0/lua-5.4.8/lua.h": b"", "lua-src-550.0.0/lua-5.1.5/lua.h": b"", "lua-src-550.0.0/src/lib.rs": b""})
+        self.assertEqual(b.bundled_dirs("lua-src", "550.0.0", r"^[^/]+/lua-(\d+\.\d+\.\d+)/", self.dir), ["5.1.5", "5.4.8"])
+
+
 if __name__ == "__main__":
     unittest.main()
