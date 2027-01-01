@@ -16,6 +16,8 @@ Dependabot.
   that curl's own vulnerability data (curl.se/docs/vuln.json) lists as affected; the latest, 0.4.91+curl-8.22.0, 38
   curl advisories, 35 of them affecting libcurl (curl marks 3 as concerning only the curl tool).
 - expat-sys 2.1.6 (7.4 million downloads; used through servo-fontconfig-sys and skia) bundles expat 2.1.0 from 2012.
+- hdf5-src 0.8.1 bundles HDF5 1.10.7 (63 CVEs in NVD) and has no advisory; libssh2-sys (57 million downloads) has none
+  either, while the index finds 1,333 CVE x version pairs for its bundled libssh2 versions.
 - RustSec merges advisories with the maintainers' buy-in (rustsec/advisory-db#2646), so bundled C libraries without an
   active maintainer filing advisories stay uncovered - a structural gap, not a backlog.
 
