@@ -14,20 +14,21 @@ libcurl that curl's own vulnerability data lists as affected (the latest,
 hdf5-src 0.8.1 bundles HDF5 1.10.7, with 63 CVEs in NVD and no advisory
 for the crate (checked 2027-01-01).
 
-cargo-bundled-c-audit will report, for the crates in your `Cargo.lock`,
-which C library version each bundling crate ships, whether your build
-compiles the bundled copy (features, target), and the advisories that apply
-to that C library version - from the C projects' own data (curl's OSV
-records) and NVD.
+cargo-bundled-c-audit reports, for the crates in your `Cargo.lock`, which
+C library version each bundling crate ships, whether your build compiles the
+bundled copy (from the features `cargo metadata` shows), and the advisories
+that apply to that C library version - from the C projects' own data
+(curl's OSV records, SQLite's CVE list) and NVD; it can also add the
+bundled libraries to a CycloneDX SBOM so SBOM scanners see them.
 
 Measured on the index (2027-01-01, `scripts/measure_gap.py`,
 `docs/measurements/gap-2027-01-01.txt`): of 21,020 CVE x crate version
 pairs the index finds for 24 bundling crates, RustSec/OSV lists 685 (3.3%)
 for the crates themselves - for curl-sys 0 of 11,651, libsqlite3-sys 90 of
-1,630, libssh2-sys 0 of 1,323, libz-sys 0 of 193, expat-sys 0 of 300,
-lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys, freetype-sys, lzma-sys
-and pcre2-sys, every version downloaded bundles a library version with
-advisories. (Whether a build compiles the bundled copy depends on features
+1,630, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 300,
+lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys,
+freetype-sys, hdf5-src, libssh2-sys, lzma-sys and pcre2-sys, every version
+downloaded bundles a library version with advisories. (Whether a build compiles the bundled copy depends on features
 and on the system; see below.)
 
 On the Cargo.lock files of some well-known projects (lockfile mode,
