@@ -21,3 +21,5 @@ hdf5	hdfgroup:hdf5	hdf5
 sdl2	libsdl:simple_directmedia_layer	sdl2
 libusb	libusb:libusb	libusb
 lua	lua:lua	lua
+librdkafka	-	librdkafka
+libzmq	zeromq:libzmq	libzmq

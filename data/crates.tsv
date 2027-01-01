@@ -27,3 +27,5 @@ hdf5-src	hdf5	header	ext/hdf5/src/H5public\.h$ #define H5_VERS_MAJOR\s+(\d+)[\s\
 sdl2-sys	sdl2	header	SDL/include/SDL_version\.h$ #define SDL_MAJOR_VERSION\s+(\d+)[\s\S]*?#define SDL_MINOR_VERSION\s+(\d+)[\s\S]*?#define SDL_PATCHLEVEL\s+(\d+)	with the bundled feature	yes_if:bundled;else:no
 libusb1-sys	libusb	header	libusb/libusb/version\.h$ #define LIBUSB_MAJOR\s+(\d+)[\s\S]*?#define LIBUSB_MINOR\s+(\d+)[\s\S]*?#define LIBUSB_MICRO\s+(\d+)	with the vendored feature (not on FreeBSD), or when no system libusb is found (pkg-config; vcpkg on MSVC)	yes_if:vendored;else:fallback
 lua-src	lua	dirs	^[^/]+/lua-(\d+\.\d+\.\d+)/	one of the bundled Lua versions, chosen by the depending crate (mlua-sys: the lua51 ... lua55 features)	variant_feature:lua
+rdkafka-sys	librdkafka	meta	\+(\d+\.\d+\.\d+)$	unless the dynamic-linking feature is on (then the system librdkafka)	no_if:dynamic-linking;else:yes
+zeromq-src	libzmq	meta	\+(\d+\.\d+\.\d+)$	always (a build helper; it is in the lockfile when zmq-sys builds the vendored libzmq)	else:yes

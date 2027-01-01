@@ -192,6 +192,7 @@ NVD_NAMES = {
     "sdl2": ["libsdl:simple_directmedia_layer"],
     "libusb": ["libusb:libusb"],
     "lua": ["lua:lua"],
+    "libzmq": ["zeromq:libzmq"],
 }
 
 
