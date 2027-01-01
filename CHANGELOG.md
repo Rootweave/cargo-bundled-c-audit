@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- libssh2-sys (development snapshots matched as pre-releases of the coming version).
 - `--cyclonedx IN OUT`: bundled C libraries added to a CycloneDX SBOM (CPE, pkg:generic purl, vulnerabilities);
   Grype 0 -> 108 matches on a curl-sys + expat-sys SBOM.
 - scripts/measure_gap.py: index CVE x version pairs vs RustSec/OSV (19,016 vs 685 on 2027-01-01).

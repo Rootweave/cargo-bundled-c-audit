@@ -44,5 +44,7 @@
 - CVEs NVD has not analysed yet have no configurations and are not matched until NVD adds them.
 - NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile
   count unless listed in `data/not-compiled.tsv`.
-- Not handled yet: libssh2-sys (bundles development snapshots such as 1.11.2_DEV), lua-src (five Lua versions chosen
+- libssh2-sys bundles development snapshots (1.11.2_DEV): matched as a pre-release of that version, so CVEs fixed in
+  that release count (the snapshot may already have the fix).
+- Not handled yet: lua-src (five Lua versions chosen
   by the depending crate).

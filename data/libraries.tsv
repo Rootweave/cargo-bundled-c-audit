@@ -16,3 +16,4 @@ libwebp	webmproject:libwebp	libwebp
 oniguruma	oniguruma_project:oniguruma	oniguruma
 lz4	lz4_project:lz4	lz4
 nghttp2	nghttp2:nghttp2	nghttp2
+libssh2	libssh2:libssh2	libssh2

@@ -83,7 +83,9 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
 def key(v: str) -> tuple:
     """Comparable version. Numbers (any count); letters right after them are OpenSSL's release letters and sort as a
     tuple (1.1.1 < 1.1.1a < 1.1.1z < 1.1.1za); a pre-release (-alpha1, -rc2, rc1) sorts before its release."""
-    m = re.match(r"(\d+(?:\.\d+)*)([a-z]*)(.*)", v.strip())
+    # A development snapshot ("1.11.2_DEV", libssh2) sorts as a pre-release of that version.
+    v = re.sub(r"_dev$", "-dev", v.strip().lower())
+    m = re.match(r"(\d+(?:\.\d+)*)([a-z]*)(.*)", v)
     if not m:
         return ((), (), 1, 0)
     nums = [int(x) for x in m.group(1).split(".")]
@@ -147,6 +149,7 @@ NVD_NAMES = {
     "oniguruma": ["oniguruma_project:oniguruma"],
     "lz4": ["lz4_project:lz4"],
     "nghttp2": ["nghttp2:nghttp2"],
+    "libssh2": ["libssh2:libssh2"],
 }
 
 

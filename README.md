@@ -31,10 +31,10 @@ and on the system; see below.)
 
 ## On `main` so far
 
-- `data/crates.tsv`: 17 bundling crates (curl-sys, openssl-src, libgit2-sys,
+- `data/crates.tsv`: 18 bundling crates (curl-sys, openssl-src, libgit2-sys,
   zstd-sys, bzip2-sys, librocksdb-sys, libheif-sys, libsqlite3-sys,
   expat-sys, freetype-sys, libz-sys, lzma-sys, pcre2-sys, libwebp-sys,
-  onig_sys, lz4-sys, libnghttp2-sys), how to read their bundled version
+  onig_sys, lz4-sys, libnghttp2-sys, libssh2-sys), how to read their bundled version
   (build metadata such as `0.4.91+curl-8.22.0`, or the library's header in
   the `.crate` file), and when their build script compiles the bundled copy
   (read from each `build.rs`: always, with a feature, or when no system
@@ -88,7 +88,7 @@ expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-201
 A bundled OpenSSL whose branch is past its end of life (dates from
 endoflife.date) is flagged: public fixes stopped then. The index is rebuilt daily
 (`.github/workflows/data.yml`). Next: more crates
-(libssh2-sys with its development snapshot, lua-src with five Lua versions,
+(lua-src with five Lua versions,
 ...), and updating the index without a new release.
 
 Design: [docs/design.md](docs/design.md). Why, who needs it, and what exists today: [docs/why.md](docs/why.md).

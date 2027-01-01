@@ -26,6 +26,8 @@ class Matching(unittest.TestCase):
         self.assertLess(b.key("3.0.0-alpha1"), b.key("3.0.0"))
         self.assertLess(b.key("6.9.4rc1"), b.key("6.9.4"))
         self.assertLess(b.key("1.2.11"), b.key("1.2.11.1"))
+        self.assertLess(b.key("1.11.1"), b.key("1.11.2_DEV"))
+        self.assertLess(b.key("1.11.2_DEV"), b.key("1.11.2"))
         # CVE-2024-5535: 1.1.1 up to (excluding) 1.1.1za affects 1.1.1w
         m = {"criteria": "cpe:2.3:a:openssl:openssl:*:*:*:*:*:*:*:*", "versionStartIncluding": "1.1.1", "versionEndExcluding": "1.1.1za"}
         self.assertTrue(b._cpe_version_in(m, "1.1.1w"))
