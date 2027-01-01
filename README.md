@@ -74,7 +74,9 @@ versions and one for libsqlite3-sys 0.30.1.
   features from `cargo metadata` and says per bundling crate whether this
   build compiles the bundled copy (copies not compiled do not count);
   `--lockfile PATH` reads a lockfile alone and prints each crate's
-  condition instead; `--json`.
+  condition instead; `--json` (per finding: crate, version, library,
+  library_version, compiled, counts, bundled_copy_compiled, end_of_life,
+  advisory_source, advisories).
 
 - `--cyclonedx IN OUT`: a CycloneDX JSON SBOM (e.g. from cargo-cyclonedx)
   written back with each bundled C library as a component nested under its

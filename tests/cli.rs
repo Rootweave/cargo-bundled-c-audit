@@ -35,6 +35,7 @@ fn findings_exit_status_and_json() {
     assert_eq!(v[0]["crate"], "curl-sys");
     assert_eq!(v[0]["library"], "curl");
     assert!(v[0]["compiled"].is_null());
+    assert_eq!(v[0]["counts"], true); // curl-sys: compiled unless a system libcurl is found
     assert!(!v[0]["advisories"].as_array().unwrap().is_empty());
     // Nothing known: exit 0.
     let clean = lockfile(&dir, &[("serde", "1.0.0")]);

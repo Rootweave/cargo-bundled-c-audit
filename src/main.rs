@@ -161,7 +161,7 @@ fn main() -> ExitCode {
             .iter()
             .map(|f| {
                 format!(
-                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"compiled\":{},\"bundled_copy_compiled\":{},\"end_of_life\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
+                    "{{\"crate\":{},\"version\":{},\"library\":{},\"library_version\":{},\"compiled\":{},\"counts\":{},\"bundled_copy_compiled\":{},\"end_of_life\":{},\"advisory_source\":{},\"advisories\":[{}]}}",
                     quote(&f.package.name),
                     quote(&f.package.version),
                     quote(&f.entry.library),
@@ -170,6 +170,7 @@ fn main() -> ExitCode {
                         Some(c) => quote(compiled_word(c)),
                         None => "null".into(),
                     },
+                    f.counts(),
                     quote(idx.condition(&f.package.name).unwrap_or("")),
                     f.entry.end_of_life.as_deref().map(quote).unwrap_or_else(|| "null".into()),
                     quote(&f.entry.source),
