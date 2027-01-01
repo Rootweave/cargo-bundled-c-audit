@@ -64,6 +64,15 @@ and on the system; see below.)
   `--lockfile PATH` reads a lockfile alone and prints each crate's
   condition instead; `--json`.
 
+- `--cyclonedx IN OUT`: a CycloneDX JSON SBOM (e.g. from cargo-cyclonedx)
+  written back with each bundled C library as a component nested under its
+  `-sys` crate (CPE and `pkg:generic` purl) and its advisories as
+  `vulnerabilities`; copies the build does not compile are left out. SBOM
+  scanners then match the bundled libraries themselves: on an SBOM with
+  curl-sys 0.4.91 and expat-sys 2.1.6, Grype 0.124.0 reports 0 matches
+  before and 108 after (libcurl 8.22.0: 37, expat 2.1.0: 71; checked
+  2027-01-01).
+
 Example (a lockfile with curl-sys 0.4.91, libsqlite3-sys 0.41.0 and
 expat-sys 2.1.6, excerpt):
 

@@ -4,6 +4,7 @@
 //! apply to those versions (from the index shipped with this crate, data/index.tsv). Exit status: 0 no bundled library
 //! with advisories, 1 some, 2 the lockfile could not be read or wrong usage.
 
+mod cyclonedx;
 mod features;
 mod index;
 mod lockfile;
@@ -22,6 +23,9 @@ count. A crate that links a system library instead takes that library's vulnerab
   --manifest-path PATH  the Cargo.toml of the project (default: the one cargo finds from the current directory)
   --lockfile PATH       only read this Cargo.lock (no features: each crate's condition is printed instead)
   --json                machine-readable output
+  --cyclonedx IN OUT    write the CycloneDX JSON SBOM IN (e.g. from cargo-cyclonedx) to OUT with the bundled C
+                        libraries added under their -sys crates (CPE, pkg:generic purl) and their advisories as
+                        vulnerabilities; copies this build does not compile are left out
 
 Exit status: 0 no compiled (or possibly compiled) bundled library with advisories, 1 some, 2 the lockfile or
 cargo metadata could not be read, or wrong usage.";
@@ -35,6 +39,7 @@ fn main() -> ExitCode {
     let mut lockfile: Option<String> = None;
     let mut manifest: Option<String> = None;
     let mut json = false;
+    let mut cdx: Option<(String, String)> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -47,6 +52,11 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--json" => json = true,
+            "--cyclonedx" => {
+                let (Some(a), Some(b)) = (args.get(i + 1), args.get(i + 2)) else { return usage("--cyclonedx needs an input and an output path") };
+                cdx = Some((a.clone(), b.clone()));
+                i += 2;
+            }
             "--lockfile" | "--manifest-path" => {
                 let flag = args[i].clone();
                 i += 1;
@@ -97,6 +107,38 @@ fn main() -> ExitCode {
             Some(Finding { package: p, entry: e, compiled })
         })
         .collect();
+    if let Some((input, output)) = &cdx {
+        let mut doc: serde_json::Value = match std::fs::read(input).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string())) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("cargo-bundled-c-audit: {input}: {e}");
+                return ExitCode::from(2);
+            }
+        };
+        if doc["bomFormat"] != "CycloneDX" {
+            eprintln!("cargo-bundled-c-audit: {input}: not a CycloneDX JSON SBOM");
+            return ExitCode::from(2);
+        }
+        let bundled: Vec<cyclonedx::Bundled> = findings
+            .iter()
+            .filter(|f| f.entry.library_version != "unknown" && !matches!(f.compiled, Some(Compiled::No) | Some(Compiled::OtherLibrary)))
+            .map(|f| cyclonedx::Bundled {
+                crate_name: &f.package.name,
+                crate_version: &f.package.version,
+                library: &f.entry.library,
+                library_version: &f.entry.library_version,
+                source: &f.entry.source,
+                advisories: &f.entry.advisories,
+            })
+            .collect();
+        let added = cyclonedx::augment(&mut doc, &bundled, &cyclonedx::libraries());
+        let text = serde_json::to_string_pretty(&doc).unwrap_or_default();
+        if let Err(e) = std::fs::write(output, text + "\n") {
+            eprintln!("cargo-bundled-c-audit: {output}: {e}");
+            return ExitCode::from(2);
+        }
+        eprintln!("{output}: {added} bundled C libraries added");
+    }
     let counts = |f: &&Finding| !f.entry.advisories.is_empty() && !matches!(f.compiled, Some(Compiled::No) | Some(Compiled::OtherLibrary));
     let with_advisories = findings.iter().filter(counts).count();
     if json {

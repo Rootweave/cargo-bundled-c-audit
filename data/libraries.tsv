@@ -1,0 +1,18 @@
+# library	cpe vendor:product	name used in purls (pkg:generic/NAME@VERSION)
+curl	haxx:curl	libcurl
+openssl	openssl:openssl	openssl
+libgit2	libgit2:libgit2	libgit2
+zstd	facebook:zstandard	zstd
+bzip2	bzip2_project:bzip2	bzip2
+rocksdb	-	rocksdb
+libheif	struktur:libheif	libheif
+sqlite	sqlite:sqlite	sqlite
+expat	libexpat_project:libexpat	expat
+freetype	freetype:freetype	freetype
+zlib	zlib:zlib	zlib
+xz	tukaani:xz	xz
+pcre2	pcre:pcre2	pcre2
+libwebp	webmproject:libwebp	libwebp
+oniguruma	oniguruma_project:oniguruma	oniguruma
+lz4	lz4_project:lz4	lz4
+nghttp2	nghttp2:nghttp2	nghttp2
