@@ -40,6 +40,9 @@ jobs:
           components: llvm-tools-preview
       - name: Test
         run: cargo test --all-features --locked
+      - name: Test the index builder
+        if: matrix.os == 'ubuntu-latest' && matrix.rust == 'stable'
+        run: python3 -I scripts/test_build_index.py
       - name: Install cargo-llvm-cov
         if: matrix.os == 'ubuntu-latest' && matrix.rust == 'stable'
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83  # v2.90.11

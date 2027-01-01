@@ -1,0 +1,41 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_index as b  # noqa: E402
+
+
+class Matching(unittest.TestCase):
+    def test_semver_ranges(self):
+        r = [{"type": "SEMVER", "events": [{"introduced": "8.3.0"}, {"fixed": "8.14.4"}, {"introduced": "8.15.0"}, {"fixed": "8.16.3"}]}]
+        self.assertTrue(b.semver_affected("8.10.0", r))
+        self.assertFalse(b.semver_affected("8.14.4", r))
+        self.assertTrue(b.semver_affected("8.16.0", r))
+        self.assertFalse(b.semver_affected("8.2.9", r))
+        self.assertTrue(b.semver_affected("9.0.0", [{"type": "SEMVER", "events": [{"introduced": "8.0.0"}]}]))
+        self.assertFalse(b.semver_affected("9.0.0", [{"type": "GIT", "events": [{"introduced": "0"}]}]))
+
+    def test_nvd_version_bounds(self):
+        m = {"criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.4.5"}
+        self.assertTrue(b._cpe_version_in(m, "2.1.0"))
+        self.assertFalse(b._cpe_version_in(m, "2.4.5"))
+        self.assertTrue(b._cpe_version_in({"criteria": "cpe:2.3:a:zlib:zlib:1.2.11:*:*:*:*:*:*:*"}, "1.2.11"))
+        self.assertFalse(b._cpe_version_in({"criteria": "cpe:2.3:a:zlib:zlib:1.2.11:*:*:*:*:*:*:*"}, "1.2.12"))
+        m2 = {"criteria": "cpe:2.3:a:x:y:*:*:*:*:*:*:*:*", "versionStartIncluding": "1.0", "versionEndIncluding": "1.5"}
+        self.assertTrue(b._cpe_version_in(m2, "1.5"))
+        self.assertFalse(b._cpe_version_in(m2, "0.9"))
+
+    def test_only_vulnerable_matches_of_the_library_itself(self):
+        cache = {"libexpat:expat:2.1.0": [
+            {"cve": {"id": "CVE-A", "configurations": [{"nodes": [{"cpeMatch": [
+                {"vulnerable": True, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*", "versionEndExcluding": "2.2.0"}]}]}]}},
+            {"cve": {"id": "CVE-B", "configurations": [{"nodes": [{"cpeMatch": [
+                {"vulnerable": True, "criteria": "cpe:2.3:a:other:app:1.0:*:*:*:*:*:*:*"},
+                {"vulnerable": False, "criteria": "cpe:2.3:a:libexpat:expat:*:*:*:*:*:*:*:*"}]}]}]}},
+        ]}
+        self.assertEqual(b.nvd_advisories("expat", "2.1.0", cache, pause=0), ["CVE-A"])
+
+
+if __name__ == "__main__":
+    unittest.main()
