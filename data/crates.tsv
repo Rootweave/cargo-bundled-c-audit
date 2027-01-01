@@ -1,16 +1,17 @@
 # crate	library	rule	argument	bundled_copy_compiled	rule_with_features
 # rule "meta": the bundled library's version is in the crate version's build metadata; argument: regex with one group.
+# rule "meta" may add " || " and a header (file path regex <SPACE> version regex) for versions without build metadata.
 # rule "header": read from a file in the .crate; argument: file path regex <SPACE> version regex (groups joined by ".").
 # bundled_copy_compiled: when the crate's build script compiles the bundled copy (read from its build.rs, latest version).
 # rule_with_features: clauses in order - yes_if:F / no_if:F / other_if:F (F: features joined by &, ! negates), then
 #   else:yes|no|fallback (fallback: compiled only when the build finds no system library).
-curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+)	with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)	yes_if:static-curl;else:fallback
-openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?)	always (it is in the lockfile only when openssl-sys's vendored feature is on)	else:yes
-libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$	with the vendored or zlib-ng-compat feature, or when no matching system libgit2 is found (pkg-config)	yes_if:vendored;yes_if:zlib-ng-compat;else:fallback
-zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+)	unless the rust-backend feature, or the pkg-config feature (without vendored) or ZSTD_SYS_USE_PKG_CONFIG, is set	no_if:rust-backend;no_if:pkg-config&!vendored;else:yes
-bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+)	on Windows; elsewhere with the static feature or when pkg-config finds no bzip2	no_if:__disabled;yes_if:static;else:fallback
-librocksdb-sys	rocksdb	meta	\+(\d+\.\d+\.\d+)	always	else:yes
-libheif-sys	libheif	meta	\+(\d+\.\d+\.\d+)	with the embedded-libheif feature	yes_if:embedded-libheif;else:no
+curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+) || curl/include/curl/curlver\.h$ #define LIBCURL_VERSION\s+"(\d+\.\d+\.\d+)	with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)	yes_if:static-curl;else:fallback
+openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?) || openssl/include/openssl/opensslv\.h$ OPENSSL_VERSION_TEXT\s+"OpenSSL (\d+\.\d+\.\d+[a-z]*)	always (it is in the lockfile only when openssl-sys's vendored feature is on)	else:yes
+libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$ || libgit2/include/git2/version\.h$ #define LIBGIT2_VERSION\s+"(\d+\.\d+\.\d+)	with the vendored or zlib-ng-compat feature, or when no matching system libgit2 is found (pkg-config)	yes_if:vendored;yes_if:zlib-ng-compat;else:fallback
+zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+) || zstd/lib/zstd\.h$ #define ZSTD_VERSION_MAJOR\s+(\d+)[\s\S]*?#define ZSTD_VERSION_MINOR\s+(\d+)[\s\S]*?#define ZSTD_VERSION_RELEASE\s+(\d+)	unless the rust-backend feature, or the pkg-config feature (without vendored) or ZSTD_SYS_USE_PKG_CONFIG, is set	no_if:rust-backend;no_if:pkg-config&!vendored;else:yes
+bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+) || bzip2-[\d.]+/bzlib_private\.h$ #define BZ_VERSION\s+"(\d+\.\d+\.\d+)	on Windows; elsewhere with the static feature or when pkg-config finds no bzip2	no_if:__disabled;yes_if:static;else:fallback
+librocksdb-sys	rocksdb	meta	\+(\d+\.\d+\.\d+) || rocksdb/include/rocksdb/version\.h$ #define ROCKSDB_MAJOR\s+(\d+)[\s\S]*?#define ROCKSDB_MINOR\s+(\d+)[\s\S]*?#define ROCKSDB_PATCH\s+(\d+)	always	else:yes
+libheif-sys	libheif	meta	\+(\d+\.\d+\.\d+) || libheif/libheif/api/libheif/heif_version\.h(?:\.in)?$ #define LIBHEIF_VERSION\s+"(\d+\.\d+\.\d+)	with the embedded-libheif feature	yes_if:embedded-libheif;else:no
 libsqlite3-sys	sqlite	header	sqlite3/sqlite3\.h$ #define SQLITE_VERSION\s+"(\d+\.\d+\.\d+)"	with the bundled (or, on Windows, bundled-windows) feature; bundled-sqlcipher compiles SQLCipher instead	other_if:bundled-sqlcipher;yes_if:bundled;yes_if:bundled-windows;else:no
 expat-sys	expat	header	expat/lib/expat\.h$ #define XML_MAJOR_VERSION\s+(\d+)[\s\S]*?#define XML_MINOR_VERSION\s+(\d+)[\s\S]*?#define XML_MICRO_VERSION\s+(\d+)	when pkg-config finds no system expat	else:fallback
 freetype-sys	freetype	header	freetype2/include/freetype/freetype\.h$ #define FREETYPE_MAJOR\s+(\d+)[\s\S]*?#define FREETYPE_MINOR\s+(\d+)[\s\S]*?#define FREETYPE_PATCH\s+(\d+)	with the bundled feature (0.21 on; without it the system FreeType is required), in older versions always or when pkg-config finds no FreeType - so "only if no system library" when the feature is off	yes_if:bundled;else:fallback
@@ -20,4 +21,4 @@ pcre2-sys	pcre2	header	(?:upstream/include|pcre2/src)/pcre2\.h(?:\.generic)?$ #d
 libwebp-sys	libwebp	header	(?:vendor|libwebp)/src/dec/vp8i(?:_dec)?\.h$ #define DEC_MAJ_VERSION\s+(\d+)[\s\S]*?#define DEC_MIN_VERSION\s+(\d+)[\s\S]*?#define DEC_REV_VERSION\s+(\d+)	unless the system-dylib feature is on	no_if:system-dylib;else:yes
 onig_sys	oniguruma	header	(?:oniguruma/src|onig-[\d.]+)/oniguruma\.h$ #define ONIGURUMA_VERSION_MAJOR\s+(\d+)[\s\S]*?#define ONIGURUMA_VERSION_MINOR\s+(\d+)[\s\S]*?#define ONIGURUMA_VERSION_TEENY\s+(\d+)	unless RUSTONIG_SYSTEM_LIBONIG is set (then the system library is required)	else:yes
 lz4-sys	lz4	header	liblz4/lib/lz4\.h$ #define LZ4_VERSION_MAJOR\s+(\d+)[\s\S]*?#define LZ4_VERSION_MINOR\s+(\d+)[\s\S]*?#define LZ4_VERSION_RELEASE\s+(\d+)	always	else:yes
-libnghttp2-sys	nghttp2	meta	\+(\d+\.\d+\.\d+)	always (curl-sys uses it with its http2 feature)	else:yes
+libnghttp2-sys	nghttp2	meta	\+(\d+\.\d+\.\d+) || nghttp2/lib/includes/nghttp2/nghttp2ver\.h(?:\.in)?$ #define NGHTTP2_VERSION\s+"(\d+\.\d+\.\d+)	always (curl-sys uses it with its http2 feature)	else:yes

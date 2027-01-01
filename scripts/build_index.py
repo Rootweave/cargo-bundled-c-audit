@@ -20,6 +20,8 @@ import re
 import sys
 import tarfile
 import time
+import http.client
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -28,8 +30,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def get(url: str, timeout: int = 120) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return r.read()
+    """The body at url; dropped connections and server errors are tried again (3 times, 5/10 s apart)."""
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt == 2:
+                raise
+        except (OSError, http.client.IncompleteRead):
+            if attempt == 2:
+                raise
+        time.sleep(5 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def table() -> list[tuple[str, str, str, str]]:
@@ -248,8 +261,10 @@ def main(argv: list[str]) -> int:
             num = v["num"]
             try:
                 if rule == "meta":
-                    m = re.search(arg, num)
-                    bundled = m.group(1) if m else None
+                    meta_re, _, header = arg.partition(" || ")
+                    m = re.search(meta_re, num)
+                    # Versions without build metadata: the library's header, when the table gives one.
+                    bundled = m.group(1) if m else (bundled_from_header(crate, num, header, cache) if header else None)
                 else:
                     bundled = bundled_from_header(crate, num, arg, cache)
             except Exception as e:  # noqa: BLE001 - reported; the other versions go on
