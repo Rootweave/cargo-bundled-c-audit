@@ -27,3 +27,4 @@ libjpeg-turbo	libjpeg-turbo:libjpeg-turbo	libjpeg-turbo
 libbpf	libbpf_project:libbpf	libbpf
 zlib-ng	-	zlib-ng
 libsodium	-	libsodium
+elfutils	elfutils_project:elfutils	elfutils

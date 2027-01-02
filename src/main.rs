@@ -106,7 +106,7 @@ fn main() -> ExitCode {
         .iter()
         .flat_map(|p| idx.get(&p.name, &p.version).iter().map(move |e| (p, e)))
         .map(|(p, e)| {
-            let rule = idx.rule(&p.name);
+            let rule = idx.rule(&p.name, &e.library);
             let (compiled, default_compiled) = match rule.and_then(|r| r.strip_prefix("variant_feature:")) {
                 // One of several bundled versions, chosen by a feature named after it (lua + "54" for 5.4.x).
                 Some(prefix) => {
@@ -175,7 +175,7 @@ fn main() -> ExitCode {
                         None => "null".into(),
                     },
                     f.counts(system_libraries),
-                    quote(idx.condition(&f.package.name).unwrap_or("")),
+                    quote(idx.condition(&f.package.name, &f.entry.library).unwrap_or("")),
                     f.entry.end_of_life.as_deref().map(quote).unwrap_or_else(|| "null".into()),
                     quote(&f.entry.source),
                     f.entry.advisories.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
@@ -204,7 +204,7 @@ fn main() -> ExitCode {
             match f.compiled {
                 Some(c) => println!("  compiled in this build: {}", compiled_word(c)),
                 None => {
-                    if let Some(c) = idx.condition(&f.package.name) {
+                    if let Some(c) = idx.condition(&f.package.name, &f.entry.library) {
                         println!("  the bundled copy is compiled {c}");
                     }
                 }
@@ -212,7 +212,7 @@ fn main() -> ExitCode {
         }
         // Known bundling crates at versions the index does not have (newer than the index, or unreadable).
         for p in &packages {
-            if idx.condition(&p.name).is_some() && idx.get(&p.name, &p.version).is_empty() {
+            if idx.knows_crate(&p.name) && idx.get(&p.name, &p.version).is_empty() {
                 println!("{} {} bundles a C library, but this version is not in the index (update cargo-bundled-c-audit)", p.name, p.version);
             }
         }

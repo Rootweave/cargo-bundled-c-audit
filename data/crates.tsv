@@ -30,6 +30,8 @@ lua-src	lua	dirs	^[^/]+/lua-(\d+\.\d+\.\d+)/	one of the bundled Lua versions, ch
 rdkafka-sys	librdkafka	meta	\+(\d+\.\d+\.\d+)$	unless the dynamic-linking feature is on (then the system librdkafka)	no_if:dynamic-linking;else:yes
 zeromq-src	libzmq	meta	\+(\d+\.\d+\.\d+)$	always (a build helper; it is in the lockfile when zmq-sys builds the vendored libzmq)	else:yes
 turbojpeg-sys	libjpeg-turbo	header	libjpeg-turbo/CMakeLists\.txt$ set\(VERSION\s+(\d+\.\d+\.\d+)\)	with the cmake feature (a default), unless TURBOJPEG_SOURCE selects pkg-config or explicit paths	yes_if:cmake;else:no
-libbpf-sys	libbpf	meta	(?:\+v|^)(\d+\.\d+\.\d+)(?:-\d+)?$	with the vendored-libbpf feature (a default); it also bundles elfutils and zlib (not indexed yet). Versions before 1.0 are named after the libbpf version (0.6.1-2: libbpf 0.6.1)	yes_if:vendored-libbpf;else:no
+libbpf-sys	libbpf	meta	(?:\+v|^)(\d+\.\d+\.\d+)(?:-\d+)?$	with the vendored-libbpf feature (a default). Versions before 1.0 are named after the libbpf version (0.6.1-2: libbpf 0.6.1)	yes_if:vendored-libbpf;else:no
 libz-ng-sys	zlib-ng	header	src/zlib-ng/zlib\.h\.in$ #define ZLIBNG_VERSION\s+"(\d+\.\d+\.\d+)"	always	else:yes
 libsodium-sys	libsodium	header	libsodium/builds/msvc/version\.h$ #define SODIUM_VERSION_STRING\s+"(\d+\.\d+\.\d+)"	unless the use-pkg-config feature, SODIUM_USE_PKG_CONFIG or SODIUM_LIB_DIR selects a system libsodium	no_if:use-pkg-config;else:yes
+libbpf-sys	elfutils	header	elfutils/configure\.ac$ AC_INIT\(\[elfutils\],\[(\d+\.\d+)\]	with the vendored-libelf feature (part of vendored)	yes_if:vendored-libelf;else:no
+libbpf-sys	zlib	header	zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"	with the vendored-zlib feature (part of vendored)	yes_if:vendored-zlib;else:no

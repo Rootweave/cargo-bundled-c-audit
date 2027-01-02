@@ -99,6 +99,10 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
                     continue
                 if found:
                     return found
+        # (After the tarball search.) The library's own directory missing (libbpf-sys before it bundled elfutils): this version does not bundle it.
+        top = re.match(r"([A-Za-z][A-Za-z0-9_-]*)/", path_re)
+        if top and top.group(1) not in ("src", "vendor", "upstream") and not any(f"/{top.group(1)}/" in m.name for m in members):
+            return NOT_BUNDLED
         # A version without any C/C++ source (nor a source tarball) does not bundle the library.
         if not any(m.isfile() and re.search(r"\.(?:c|cc|cpp|cxx)$|\.tar\.gz$|\.tgz$", m.name) for m in members):
             return NOT_BUNDLED
@@ -195,6 +199,7 @@ NVD_NAMES = {
     "libzmq": ["zeromq:libzmq"],
     "libjpeg-turbo": ["libjpeg-turbo:libjpeg-turbo"],
     "libbpf": ["libbpf_project:libbpf"],
+    "elfutils": ["elfutils_project:elfutils"],
 }
 
 

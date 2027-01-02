@@ -2,3 +2,5 @@
 # Advisories of a bundled library that concern parts the crate does not compile; left out of the index.
 libz-sys	CVE-2023-45853	MiniZip (contrib/minizip); libz-sys compiles only zlib's core sources (build.rs: adler32.c ... uncompr.c)
 libz-sys	CVE-2026-22184	the untgz demonstration utility (contrib/untgz); not compiled by libz-sys
+libbpf-sys	CVE-2023-45853	MiniZip (contrib/minizip); libbpf-sys builds libz with zlib's own makefile (libz only)
+libbpf-sys	CVE-2026-22184	the untgz demonstration utility (contrib/untgz); not built by libbpf-sys

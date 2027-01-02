@@ -48,7 +48,8 @@ versions and one for libsqlite3-sys 0.30.1.
   expat-sys, freetype-sys, libz-sys, lzma-sys, pcre2-sys, libwebp-sys,
   onig_sys, lz4-sys, libnghttp2-sys, libssh2-sys, hdf5-src, sdl2-sys,
   libusb1-sys, lua-src, rdkafka-sys, zeromq-src, turbojpeg-sys, libbpf-sys,
-  libz-ng-sys, libsodium-sys), how to read their bundled version
+  libz-ng-sys, libsodium-sys; a crate can bundle several libraries: libbpf-sys
+  also elfutils and zlib, lua-src five Lua versions), how to read their bundled version
   (build metadata such as `0.4.91+curl-8.22.0`, or the library's header in
   the `.crate` file), and when their build script compiles the bundled copy
   (read from each `build.rs`: always, with a feature, or when no system
