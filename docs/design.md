@@ -16,8 +16,10 @@
      configurations that mark the library itself vulnerable (`vulnerable: true`, the name's own CPE, the version
      inside the match's bounds) decide. Answers are cached and asked again after 7 days. A configured name without
      any CVE fails the build (most likely a wrong name).
-   - `data/not-compiled.tsv`: advisories of parts a crate does not compile (libz-sys: MiniZip, untgz), checked against
-     the crate's build script, are left out.
+   - `data/not-compiled.tsv`: advisories of parts a crate does not compile, checked against the crate's build script,
+     are left out: zlib's MiniZip and untgz, the command-line tools of zstd, OpenSSL (apps, c_rehash), expat (xmlwf),
+     HDF5 (gif2h5, tools/lib) and xz (xzgrep), SQLite's zipfile extension (not in the amalgamation). Found by searching
+     the indexed advisories' descriptions for tools, scripts and extensions; each one read.
 3. **End of life**: a bundled OpenSSL whose branch is past its end of life (endoflife.date) is flagged.
 4. **Output**: `data/index.tsv` (crate, version, library, library version, advisory source, advisory ids, end of life),
    checked line by line (`scripts/check_index.py`) before the commit job commits it. The crate embeds it at build time.
@@ -43,6 +45,9 @@
 ## Known limits
 
 - Build rules are read from the latest version of each crate; older versions may decide differently.
+- Compile-time options inside a library are not modelled: SQLite advisories of optional extensions count for
+  libsqlite3-sys (its bundled build enables FTS3, FTS5 and R-Tree; the session extension only with its `session`
+  feature, whose advisories count either way).
 - `fallback` (system library first) cannot be decided without building; the CLI says so.
 - CVEs NVD has not analysed yet have no configurations and are not matched until NVD adds them.
 - NVD coverage of a library is as good as NVD's configurations; a library's CVEs in parts a crate does not compile

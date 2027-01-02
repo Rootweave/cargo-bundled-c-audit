@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 - 2027-01-02
+
+- Fixed: advisories of library parts the crates do not build were reported (228 CVE x crate version pairs, 12 crate
+  versions reported with advisories they do not have): the zstd command-line tool (CVE-2021-24031, CVE-2021-24032;
+  zstd-sys builds only zstd/lib), the openssl apps and c_rehash script (openssl-src runs `make build_libs`), xmlwf
+  (expat-sys builds without tools), HDF5's tools (hdf5-src turns them off), xzgrep (lzma-sys builds liblzma only), and
+  SQLite's zipfile extension (not in the amalgamation libsqlite3-sys compiles). They are listed with the reason in
+  `data/not-compiled.tsv`.
+- Measured again: 20,826 CVE x crate version pairs in the index; RustSec/OSV lists 685 of them.
+
 ## 0.1.0 - 2027-01-02
 
 First release.

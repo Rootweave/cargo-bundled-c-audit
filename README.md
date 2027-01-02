@@ -38,11 +38,11 @@ that apply to that C library version - from the C projects' own data
 bundled libraries to a CycloneDX SBOM so SBOM scanners see them.
 
 Measured on the index (2027-01-02, `scripts/measure_gap.py`,
-`docs/measurements/gap-2027-01-02.txt`): of 21,054 CVE x crate version
+`docs/measurements/gap-2027-01-02.txt`): of 20,826 CVE x crate version
 pairs the index finds for 28 bundling crates, RustSec/OSV lists 685 (3.3%)
 for the crates themselves - for curl-sys 0 of 11,651, libsqlite3-sys 90 of
-1,630, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 300,
-lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys,
+1,537, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 285,
+lzma-sys 0 of 23, openssl-src 449 of 3,658. For curl-sys, expat-sys,
 freetype-sys, hdf5-src, libssh2-sys, lzma-sys and pcre2-sys, every version
 downloaded bundles a library version with advisories. (Whether a build compiles the bundled copy depends on features
 and on the system; see below.)
@@ -84,9 +84,10 @@ versions and one for libsqlite3-sys 0.30.1.
   (1.1.0 was end of life). The index also has CVEs
   RustSec does not list (NVD assesses OpenSSL 1.1.1 against the paid
   support releases 1.1.1za and later).
-  Advisories of library parts a crate does not compile (zlib's MiniZip and
-  untgz for libz-sys) are left out (`data/not-compiled.tsv`, checked
-  against each build script).
+  Advisories of library parts a crate does not compile are left out
+  (`data/not-compiled.tsv`, checked against each build script): zlib's
+  MiniZip and untgz, the command-line tools of zstd, OpenSSL (apps,
+  c_rehash), expat (xmlwf), HDF5 and xz, and SQLite's zipfile extension.
 - The CLI reads Cargo.lock and the features from `cargo metadata` and says
   per bundling crate whether this build compiles the bundled copy (copies
   not compiled, and crates in Cargo.lock that are not part of the build, do

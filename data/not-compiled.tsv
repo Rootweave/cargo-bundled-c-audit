@@ -4,3 +4,18 @@ libz-sys	CVE-2023-45853	MiniZip (contrib/minizip); libz-sys compiles only zlib's
 libz-sys	CVE-2026-22184	the untgz demonstration utility (contrib/untgz); not compiled by libz-sys
 libbpf-sys	CVE-2023-45853	MiniZip (contrib/minizip); libbpf-sys builds libz with zlib's own makefile (libz only)
 libbpf-sys	CVE-2026-22184	the untgz demonstration utility (contrib/untgz); not built by libbpf-sys
+zstd-sys	CVE-2021-24031	the zstd command-line utility (programs/); zstd-sys compiles only zstd/lib (build.rs: common, compress, decompress, dictBuilder, legacy)
+zstd-sys	CVE-2021-24032	the zstd command-line utility (programs/); not compiled by zstd-sys
+lzma-sys	CVE-2022-1271	the xzgrep script (zgrep flaw); lzma-sys compiles only liblzma (build.rs: src/liblzma/*)
+openssl-src	CVE-2022-1292	the c_rehash script; openssl-src runs make build_libs and install_dev (libraries and headers only)
+openssl-src	CVE-2022-2068	the c_rehash script; not built or installed by openssl-src (make build_libs, install_dev)
+openssl-src	CVE-2025-4575	the openssl x509 application (apps/); openssl-src builds only the libraries (make build_libs)
+openssl-src	CVE-2025-15469	the openssl dgst command-line tool (apps/); openssl-src builds only the libraries (make build_libs)
+hdf5-src	CVE-2020-10809	the gif2h5 tool (hl/tools); hdf5-src sets HDF5_BUILD_TOOLS and HDF5_BUILD_UTILS to OFF
+hdf5-src	CVE-2024-32606	the tools library (tools/lib, h5dump); hdf5-src sets HDF5_BUILD_TOOLS to OFF
+expat-sys	CVE-2026-56409	the xmlwf tool; expat-sys builds with BUILD_tools OFF
+expat-sys	CVE-2026-56410	the xmlwf tool; expat-sys builds with BUILD_tools OFF
+expat-sys	CVE-2026-56411	the xmlwf tool; expat-sys builds with BUILD_tools OFF
+libsqlite3-sys	CVE-2019-19925	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
+libsqlite3-sys	CVE-2019-19959	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
+libsqlite3-sys	CVE-2025-70873	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
