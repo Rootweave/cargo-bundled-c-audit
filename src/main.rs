@@ -13,7 +13,8 @@ use features::Compiled;
 
 use std::process::ExitCode;
 
-const HELP: &str = "cargo bundled-c-audit [--manifest-path PATH | --lockfile PATH] [--json]
+const HELP: &str = "cargo bundled-c-audit [--manifest-path PATH | --lockfile PATH] [--system-libraries] [--json]
+                      [--cyclonedx IN OUT] [--version]
 
 The C libraries that the -sys crates in Cargo.lock bundle as source, their versions and the advisories that apply
 to them, and whether your build compiles the bundled copy. In a Cargo project (or with --manifest-path), the
@@ -107,20 +108,24 @@ fn main() -> ExitCode {
         .flat_map(|p| idx.get(&p.name, &p.version).iter().map(move |e| (p, e)))
         .map(|(p, e)| {
             let rule = idx.rule(&p.name, &e.library);
-            let (compiled, default_compiled) = match rule.and_then(|r| r.strip_prefix("variant_feature:")) {
-                // One of several bundled versions, chosen by a feature named after it (lua + "54" for 5.4.x).
-                Some(prefix) => {
-                    let feature = format!("{prefix}{}", e.library_version.split('.').take(2).collect::<String>());
-                    let c = features.as_ref().map(|_| if all_features.contains(&feature) { Compiled::Yes } else { Compiled::OtherVersion });
-                    (c, Some(Compiled::OtherVersion)) // without features: which one is compiled is unknown - none counts
-                }
-                None => {
-                    let c = features.as_ref().and_then(|f| {
-                        let fs = f.get(&(p.name.clone(), p.version.clone()))?;
-                        features::evaluate(rule?, fs)
-                    });
-                    // Without features (lockfile mode): the crate's default (its rule with no features) decides.
-                    (c, rule.and_then(|r| features::evaluate(r, &Default::default())))
+            let key = (p.name.clone(), p.version.clone());
+            // In features mode, a package missing from the resolve is not part of this build.
+            let built = features.as_ref().map(|f| f.contains_key(&key));
+            let (compiled, default_compiled) = if built == Some(false) {
+                (Some(Compiled::NotBuilt), Some(Compiled::NotBuilt))
+            } else {
+                match rule.and_then(|r| r.strip_prefix("variant_feature:")) {
+                    // One of several bundled versions, chosen by a feature named after it (lua + "54" for 5.4.x).
+                    Some(prefix) => {
+                        let feature = format!("{prefix}{}", e.library_version.split('.').take(2).collect::<String>());
+                        let c = features.as_ref().map(|_| if all_features.contains(&feature) { Compiled::Yes } else { Compiled::OtherVersion });
+                        (c, Some(Compiled::OtherVersion)) // without features: which one is compiled is unknown - none counts
+                    }
+                    None => {
+                        let c = features.as_ref().and_then(|f| features::evaluate(rule?, f.get(&key)?));
+                        // Without features (lockfile mode): the rule with the crate's default features ("default:").
+                        (c, rule.and_then(|r| features::evaluate(r, &features::defaults(r))))
+                    }
                 }
             };
             Finding { package: p, entry: e, compiled, default_compiled }
@@ -213,7 +218,7 @@ fn main() -> ExitCode {
         // Known bundling crates at versions the index does not have (newer than the index, or unreadable).
         for p in &packages {
             if idx.knows_crate(&p.name) && idx.get(&p.name, &p.version).is_empty() {
-                println!("{} {} bundles a C library, but this version is not in the index (update cargo-bundled-c-audit)", p.name, p.version);
+                println!("{} {}: this version is not in the index (it may not bundle the library, e.g. it fetches the source at build time or links a system library, or it is newer than the index)", p.name, p.version);
             }
         }
         println!(
@@ -246,7 +251,7 @@ impl Finding<'_> {
     /// `system_libraries`, copies compiled only when no system library is found do not count.
     fn counts(&self, system_libraries: bool) -> bool {
         match self.compiled.or(self.default_compiled) {
-            Some(Compiled::No) | Some(Compiled::OtherLibrary) | Some(Compiled::OtherVersion) => false,
+            Some(Compiled::No) | Some(Compiled::OtherLibrary) | Some(Compiled::OtherVersion) | Some(Compiled::NotBuilt) => false,
             Some(Compiled::IfNoSystemLibrary) => !system_libraries,
             _ => true,
         }
@@ -260,6 +265,7 @@ fn compiled_word(c: Compiled) -> &'static str {
         Compiled::IfNoSystemLibrary => "only if the build finds no system library",
         Compiled::OtherLibrary => "no (builds another library instead)",
         Compiled::OtherVersion => "no (another of its bundled versions is built)",
+        Compiled::NotBuilt => "no (the crate is in Cargo.lock but not part of this build)",
     }
 }
 

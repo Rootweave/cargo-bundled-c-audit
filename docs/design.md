@@ -54,5 +54,5 @@
   version, so CVEs fixed in that release count.
 - Sources shipped as a tarball inside the crate (older libusb1-sys) are read from the tarball. Sources downloaded at
   build time (sdl2-sys before 0.35 with `bundled`) are not in the index.
-- 6 crate versions have no readable bundled version (libnghttp2-sys 0.1.0-0.1.3 keep it in build.rs, two early
-  onig_sys); the CLI says so.
+- 27 crate versions have no readable bundled version (18 old rdkafka-sys, 4 libnghttp2-sys 0.1.0-0.1.3 that keep it in
+  build.rs, 3 libz-ng-sys, 2 early onig_sys); the CLI says so.

@@ -1,7 +1,5 @@
 # cargo-bundled-c-audit
 
-**Not released yet.** Work in progress; nothing is published on crates.io.
-
 Many `-sys` crates compile a C library from sources they ship: curl-sys
 bundles libcurl, libsqlite3-sys SQLite, libz-sys zlib, expat-sys expat,
 freetype-sys FreeType, zstd-sys zstd, libgit2-sys libgit2, openssl-src
@@ -14,6 +12,24 @@ libcurl that curl's own vulnerability data lists as affected (the latest,
 hdf5-src 0.8.1 bundles HDF5 1.10.7, with 63 CVEs in NVD and no advisory
 for the crate (checked 2027-01-01).
 
+## Install and run
+
+```
+cargo install cargo-bundled-c-audit
+cargo bundled-c-audit                      # in a Cargo project: Cargo.lock + features from cargo metadata
+cargo bundled-c-audit --lockfile Cargo.lock # a lockfile alone (each crate's condition is printed)
+cargo bundled-c-audit --cyclonedx bom.json bom-with-c.json   # add the bundled libraries to a CycloneDX SBOM
+```
+
+Options: `--manifest-path PATH`, `--system-libraries` (the build machine has
+the system libraries, so copies compiled only as a fallback do not count),
+`--json`. Exit status: 0 no bundled library with advisories that is (or may
+be) compiled, 1 some, 2 the lockfile or `cargo metadata` could not be read.
+The index ships inside the binary (no network requests at run time); it is
+rebuilt daily in this repository, and each release carries the index of its
+day (`cargo install --git https://github.com/Rootweave/cargo-bundled-c-audit`
+builds today's).
+
 cargo-bundled-c-audit reports, for the crates in your `Cargo.lock`, which
 C library version each bundling crate ships, whether your build compiles the
 bundled copy (from the features `cargo metadata` shows), and the advisories
@@ -21,9 +37,9 @@ that apply to that C library version - from the C projects' own data
 (curl's OSV records, SQLite's CVE list) and NVD; it can also add the
 bundled libraries to a CycloneDX SBOM so SBOM scanners see them.
 
-Measured on the index (2027-01-01, `scripts/measure_gap.py`,
-`docs/measurements/gap-2027-01-01.txt`): of 21,020 CVE x crate version
-pairs the index finds for 24 bundling crates, RustSec/OSV lists 685 (3.3%)
+Measured on the index (2027-01-02, `scripts/measure_gap.py`,
+`docs/measurements/gap-2027-01-02.txt`): of 21,054 CVE x crate version
+pairs the index finds for 28 bundling crates, RustSec/OSV lists 685 (3.3%)
 for the crates themselves - for curl-sys 0 of 11,651, libsqlite3-sys 90 of
 1,630, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 300,
 lzma-sys 0 of 40, openssl-src 449 of 3,728. For curl-sys, expat-sys,
@@ -41,7 +57,7 @@ zed's libsqlite3-sys with SQLite 3.46.0 (19; compiled only with the
 `bundled` feature). RustSec/OSV lists no advisory for the first four crate
 versions and one for libsqlite3-sys 0.30.1.
 
-## On `main` so far
+## How it works
 
 - `data/crates.tsv`: 28 bundling crates (curl-sys, openssl-src, libgit2-sys,
   zstd-sys, bzip2-sys, librocksdb-sys, libheif-sys, libsqlite3-sys,
@@ -71,13 +87,12 @@ versions and one for libsqlite3-sys 0.30.1.
   Advisories of library parts a crate does not compile (zlib's MiniZip and
   untgz for libz-sys) are left out (`data/not-compiled.tsv`, checked
   against each build script).
-- The CLI (to try it before the release: `cargo install --git
-  https://github.com/Rootweave/cargo-bundled-c-audit`; then, in a Cargo
-  project, `cargo bundled-c-audit`) reads Cargo.lock and the
-  features from `cargo metadata` and says per bundling crate whether this
-  build compiles the bundled copy (copies not compiled do not count);
-  `--lockfile PATH` reads a lockfile alone and prints each crate's
-  condition instead; `--system-libraries` when the build machine has the
+- The CLI reads Cargo.lock and the features from `cargo metadata` and says
+  per bundling crate whether this build compiles the bundled copy (copies
+  not compiled, and crates in Cargo.lock that are not part of the build, do
+  not count). With `--lockfile PATH` it reads a lockfile alone: each
+  crate's default features decide what counts, and lua-src (whose Lua
+  version the depending crate chooses) does not count; `--system-libraries` when the build machine has the
   system libraries (copies compiled only as a fallback then do not count);
   `--json` (per finding: crate, version, library,
   library_version, compiled, counts, bundled_copy_compiled, end_of_life,
@@ -105,9 +120,7 @@ expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-201
 
 A bundled OpenSSL whose branch is past its end of life (dates from
 endoflife.date) is flagged: public fixes stopped then. The index is rebuilt daily
-(`.github/workflows/data.yml`); `cargo install --git` builds the tool with
-the index as of that day (the tool itself makes no network requests).
-Advisories are not checked yet for libraries without usable NVD data
+(`.github/workflows/data.yml`). Advisories are not checked yet for libraries without usable NVD data
 (librdkafka, RocksDB, zlib-ng, libsodium): the output says so.
 
 Design: [docs/design.md](docs/design.md). Why, who needs it, and what exists today: [docs/why.md](docs/why.md).

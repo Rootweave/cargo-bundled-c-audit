@@ -72,7 +72,7 @@ def bundled_dirs(crate: str, version: str, dir_re: str, cache: str) -> list[str]
         return sorted({m.group(1) for n in t.getnames() for m in [re.match(dir_re, n)] if m}, key=key)
 
 
-def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str | None:
+def bundled_from_header(crate: str, version: str, arg: str, cache: str, per_library: bool = False) -> str | None:
     path_re, ver_re = arg.split(" ", 1)
     local = os.path.join(cache, f"{crate}-{version}.crate")
     if not os.path.exists(local):
@@ -101,7 +101,8 @@ def bundled_from_header(crate: str, version: str, arg: str, cache: str) -> str |
                     return found
         # (After the tarball search.) The library's own directory missing (libbpf-sys before it bundled elfutils): this version does not bundle it.
         top = re.match(r"([A-Za-z][A-Za-z0-9_-]*)/", path_re)
-        if top and top.group(1) not in ("src", "vendor", "upstream") and not any(f"/{top.group(1)}/" in m.name for m in members):
+        # Only for crates with several libraries: elsewhere a renamed directory must show as "unknown", not vanish.
+        if per_library and top and top.group(1) not in ("src", "vendor", "upstream") and not any(f"/{top.group(1)}/" in m.name for m in members):
             return NOT_BUNDLED
         # A version without any C/C++ source (nor a source tarball) does not bundle the library.
         if not any(m.isfile() and re.search(r"\.(?:c|cc|cpp|cxx)$|\.tar\.gz$|\.tgz$", m.name) for m in members):
@@ -306,7 +307,9 @@ def main(argv: list[str]) -> int:
     nvd_cache = {k: v for k, v in nvd_cache.items() if k.count(":") == 1}
     out = []
     failures = 0
-    for crate, library, rule, arg in table():
+    rows_table = table()
+    multi = {c for c in {r[0] for r in rows_table} if sum(1 for r in rows_table if r[0] == c) > 1}
+    for crate, library, rule, arg in rows_table:
         versions = json.loads(get(f"https://crates.io/api/v1/crates/{crate}"))["versions"]
         for v in versions:
             if v.get("yanked"):
@@ -322,7 +325,7 @@ def main(argv: list[str]) -> int:
                     # Versions without build metadata: the library's header, when the table gives one.
                     bundled = m.group(1) if m else (bundled_from_header(crate, num, header, cache) if header else None)
                 else:
-                    bundled = bundled_from_header(crate, num, arg, cache)
+                    bundled = bundled_from_header(crate, num, arg, cache, per_library=crate in multi)
             except Exception as e:  # noqa: BLE001 - reported; the other versions go on
                 failures += 1
                 print(f"FAILED {crate} {num}: {e}", file=sys.stderr)

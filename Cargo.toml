@@ -1,9 +1,9 @@
 [package]
 name = "cargo-bundled-c-audit"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 rust-version = "1.80"
-description = "Finds the C libraries that -sys crates in your Cargo.lock bundle, their versions and known vulnerabilities (not released yet)"
+description = "Finds the C libraries that -sys crates in your Cargo.lock bundle, their versions and known vulnerabilities"
 license = "MIT"
 repository = "https://github.com/Rootweave/cargo-bundled-c-audit"
 readme = "README.md"

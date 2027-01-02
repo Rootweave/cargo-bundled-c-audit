@@ -5,8 +5,10 @@
 # bundled_copy_compiled: when the crate's build script compiles the bundled copy (read from its build.rs, latest version).
 # rule_with_features: clauses in order - yes_if:F / no_if:F / other_if:F (F: features joined by &, ! negates), then
 #   else:yes|no|fallback (fallback: compiled only when the build finds no system library).
+#   yes_unless_declared:F - the version predates feature F (cargo metadata lists the declared features); default:F,G -
+#   the crate's default features, assumed in lockfile mode.
 curl-sys	curl	meta	\+curl-(\d+\.\d+\.\d+) || curl/include/curl/curlver\.h$ #define LIBCURL_VERSION\s+"(\d+\.\d+\.\d+(?:-DEV)?)	with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)	yes_if:static-curl;else:fallback
-openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?) || openssl/include/openssl/opensslv\.h$ OPENSSL_VERSION_TEXT\s+"OpenSSL (\d+\.\d+\.\d+[a-z]*)	always (it is in the lockfile only when openssl-sys's vendored feature is on)	else:yes
+openssl-src	openssl	meta	\+(\d+\.\d+\.\d+[a-z]?) || openssl/include/openssl/opensslv\.h$ OPENSSL_VERSION_TEXT\s+"OpenSSL (\d+\.\d+\.\d+[a-z]*)	whenever it is built (openssl-sys builds it only with its vendored feature)	else:yes
 libgit2-sys	libgit2	meta	\+(\d+\.\d+\.\d+)$ || libgit2/include/git2/version\.h$ #define LIBGIT2_VERSION\s+"(\d+\.\d+\.\d+)	with the vendored or zlib-ng-compat feature, or when no matching system libgit2 is found (pkg-config)	yes_if:vendored;yes_if:zlib-ng-compat;else:fallback
 zstd-sys	zstd	meta	\+zstd\.(\d+\.\d+\.\d+) || zstd/lib/zstd\.h$ #define ZSTD_VERSION_MAJOR\s+(\d+)[\s\S]*?#define ZSTD_VERSION_MINOR\s+(\d+)[\s\S]*?#define ZSTD_VERSION_RELEASE\s+(\d+)	unless the rust-backend feature, or the pkg-config feature (without vendored) or ZSTD_SYS_USE_PKG_CONFIG, is set	no_if:rust-backend;no_if:pkg-config&!vendored;else:yes
 bzip2-sys	bzip2	meta	\+(\d+\.\d+\.\d+) || bzip2-[\d.]+/bzlib_private\.h$ #define BZ_VERSION\s+"(\d+\.\d+\.\d+)	on Windows; elsewhere with the static feature or when pkg-config finds no bzip2	no_if:__disabled;yes_if:static;else:fallback
@@ -23,15 +25,15 @@ onig_sys	oniguruma	header	(?:oniguruma/src|onig-[\d.]+)/oniguruma\.h$ #define ON
 lz4-sys	lz4	header	liblz4/lib/lz4\.h$ #define LZ4_VERSION_MAJOR\s+(\d+)[\s\S]*?#define LZ4_VERSION_MINOR\s+(\d+)[\s\S]*?#define LZ4_VERSION_RELEASE\s+(\d+)	always	else:yes
 libnghttp2-sys	nghttp2	meta	\+(\d+\.\d+\.\d+) || nghttp2/lib/includes/nghttp2/nghttp2ver\.h(?:\.in)?$ #define NGHTTP2_VERSION\s+"(\d+\.\d+\.\d+)	always (curl-sys uses it with its http2 feature)	else:yes
 libssh2-sys	libssh2	header	libssh2(?:-[\w.-]+)?/RELEASE-NOTES$ ^libssh2 (\d+\.\d+(?:\.\d+)?(?:_DEV)?)	unless LIBSSH2_SYS_USE_PKG_CONFIG is set (system libssh2) or vcpkg provides it on Windows	else:yes
-hdf5-src	hdf5	header	ext/hdf5/src/H5public\.h$ #define H5_VERS_MAJOR\s+(\d+)[\s\S]*?#define H5_VERS_MINOR\s+(\d+)[\s\S]*?#define H5_VERS_RELEASE\s+(\d+)	always (it is in the lockfile only when hdf5-sys builds HDF5 statically)	else:yes
+hdf5-src	hdf5	header	ext/hdf5/src/H5public\.h$ #define H5_VERS_MAJOR\s+(\d+)[\s\S]*?#define H5_VERS_MINOR\s+(\d+)[\s\S]*?#define H5_VERS_RELEASE\s+(\d+)	whenever it is built (hdf5-sys builds it only for a static HDF5)	else:yes
 sdl2-sys	sdl2	header	SDL/include/SDL_version\.h$ #define SDL_MAJOR_VERSION\s+(\d+)[\s\S]*?#define SDL_MINOR_VERSION\s+(\d+)[\s\S]*?#define SDL_PATCHLEVEL\s+(\d+)	with the bundled feature	yes_if:bundled;else:no
 libusb1-sys	libusb	header	libusb/libusb/version\.h$ #define LIBUSB_MAJOR\s+(\d+)[\s\S]*?#define LIBUSB_MINOR\s+(\d+)[\s\S]*?#define LIBUSB_MICRO\s+(\d+)	with the vendored feature (not on FreeBSD), or when no system libusb is found (pkg-config; vcpkg on MSVC)	yes_if:vendored;else:fallback
 lua-src	lua	dirs	^[^/]+/lua-(\d+\.\d+\.\d+)/	one of the bundled Lua versions, chosen by the depending crate (mlua-sys: the lua51 ... lua55 features)	variant_feature:lua
 rdkafka-sys	librdkafka	meta	\+(\d+\.\d+\.\d+)$	unless the dynamic-linking feature is on (then the system librdkafka)	no_if:dynamic-linking;else:yes
-zeromq-src	libzmq	meta	\+(\d+\.\d+\.\d+)$	always (a build helper; it is in the lockfile when zmq-sys builds the vendored libzmq)	else:yes
-turbojpeg-sys	libjpeg-turbo	header	libjpeg-turbo/CMakeLists\.txt$ set\(VERSION\s+(\d+\.\d+\.\d+)\)	with the cmake feature (a default), unless TURBOJPEG_SOURCE selects pkg-config or explicit paths	yes_if:cmake;else:no
-libbpf-sys	libbpf	meta	(?:\+v|^)(\d+\.\d+\.\d+)(?:-\d+)?$	with the vendored-libbpf feature (a default). Versions before 1.0 are named after the libbpf version (0.6.1-2: libbpf 0.6.1)	yes_if:vendored-libbpf;else:no
+zeromq-src	libzmq	meta	\+(\d+\.\d+\.\d+)$	whenever it is built (a build helper used by zmq-sys for the vendored libzmq)	else:yes
+turbojpeg-sys	libjpeg-turbo	header	libjpeg-turbo/CMakeLists\.txt$ set\(VERSION\s+(\d+\.\d+\.\d+)\)	with the cmake feature (a default), unless TURBOJPEG_SOURCE selects pkg-config or explicit paths	yes_if:cmake;else:no;default:cmake
+libbpf-sys	libbpf	meta	(?:\+v|^)(\d+\.\d+\.\d+)(?:-\d+)?$	with the vendored-libbpf feature (a default) - versions before 1.3 always, unless novendor. Versions before 1.0 are named after the libbpf version (0.6.1-2: libbpf 0.6.1)	no_if:novendor;yes_if:vendored-libbpf;yes_unless_declared:vendored-libbpf;else:no;default:vendored-libbpf
 libz-ng-sys	zlib-ng	header	src/zlib-ng/zlib\.h\.in$ #define ZLIBNG_VERSION\s+"(\d+\.\d+\.\d+)"	always	else:yes
 libsodium-sys	libsodium	header	libsodium/builds/msvc/version\.h$ #define SODIUM_VERSION_STRING\s+"(\d+\.\d+\.\d+)"	unless the use-pkg-config feature, SODIUM_USE_PKG_CONFIG or SODIUM_LIB_DIR selects a system libsodium	no_if:use-pkg-config;else:yes
-libbpf-sys	elfutils	header	elfutils/configure\.ac$ AC_INIT\(\[elfutils\],\[(\d+\.\d+)\]	with the vendored-libelf feature (part of vendored)	yes_if:vendored-libelf;else:no
-libbpf-sys	zlib	header	zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"	with the vendored-zlib feature (part of vendored)	yes_if:vendored-zlib;else:no
+libbpf-sys	elfutils	header	elfutils/configure\.ac$ AC_INIT\(\[elfutils\],\[(\d+\.\d+)\]	with the vendored-libelf or vendored feature	yes_if:vendored-libelf;yes_if:vendored;else:no
+libbpf-sys	zlib	header	zlib/zlib\.h$ #define ZLIB_VERSION\s+"(\d+\.\d+(?:\.\d+)*)"	with the vendored-zlib or vendored feature	yes_if:vendored-zlib;yes_if:vendored;else:no
