@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- libbpf-sys (libbpf; old versions named after it), libz-ng-sys (zlib-ng), libsodium-sys (libsodium); zlib-ng and
+  libsodium have no NVD name with CVEs yet: advisories not checked.
 - --system-libraries: fallback copies do not count when the build machine has the system libraries.
 - turbojpeg-sys (libjpeg-turbo).
 - rdkafka-sys (librdkafka; advisories not checked yet: no NVD name found), zeromq-src (libzmq).

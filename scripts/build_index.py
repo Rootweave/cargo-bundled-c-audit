@@ -194,6 +194,7 @@ NVD_NAMES = {
     "lua": ["lua:lua"],
     "libzmq": ["zeromq:libzmq"],
     "libjpeg-turbo": ["libjpeg-turbo:libjpeg-turbo"],
+    "libbpf": ["libbpf_project:libbpf"],
 }
 
 

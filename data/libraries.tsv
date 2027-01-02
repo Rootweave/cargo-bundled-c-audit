@@ -24,3 +24,6 @@ lua	lua:lua	lua
 librdkafka	-	librdkafka
 libzmq	zeromq:libzmq	libzmq
 libjpeg-turbo	libjpeg-turbo:libjpeg-turbo	libjpeg-turbo
+libbpf	libbpf_project:libbpf	libbpf
+zlib-ng	-	zlib-ng
+libsodium	-	libsodium
