@@ -10,7 +10,8 @@
 2. **Advisories**, per bundled library version:
    - curl: curl's own OSV records (curl.se/docs/vuln.json), SEMVER ranges; records curl marks as affecting only the
      curl tool are left out (curl-sys builds libcurl);
-   - SQLite: sqlite.org/cves.html, affected when older than the fixed version (rows without one are left out);
+   - SQLite: sqlite.org/cves.html, affected when older than the fixed version (rows without one - "not a bug" - left
+     out); the table covers recent CVEs only (from late 2019), so NVD (`sqlite:sqlite`) adds the CVEs it does not list;
    - the others: NVD. All CVEs of the library's NVD names (vendor:product, checked against NVD's CPE dictionary and
      known CVEs) are fetched once per name - NVD's own version match does not apply version ranges - and the
      configurations that mark the library itself vulnerable (`vulnerable: true`, the name's own CPE, the version

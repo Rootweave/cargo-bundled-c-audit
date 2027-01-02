@@ -19,3 +19,5 @@ expat-sys	CVE-2026-56411	the xmlwf tool; expat-sys builds with BUILD_tools OFF
 libsqlite3-sys	CVE-2019-19925	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
 libsqlite3-sys	CVE-2019-19959	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
 libsqlite3-sys	CVE-2025-70873	the zipfile extension (ext/misc/zipfile.c, built into the sqlite3 shell); not part of the sqlite3.c amalgamation libsqlite3-sys compiles
+libsqlite3-sys	CVE-2019-19317	sqlite.org/cves.html: a bug in a development check-in that never appeared in any official SQLite release
+libsqlite3-sys	CVE-2020-11656	sqlite.org/cves.html: only with -DSQLITE_DEBUG, which libsqlite3-sys's build.rs does not set

@@ -38,10 +38,10 @@ that apply to that C library version - from the C projects' own data
 bundled libraries to a CycloneDX SBOM so SBOM scanners see them.
 
 Measured on the index (2027-01-02, `scripts/measure_gap.py`,
-`docs/measurements/gap-2027-01-02.txt`): of 20,826 CVE x crate version
+`docs/measurements/gap-2027-01-02.txt`): of 20,909 CVE x crate version
 pairs the index finds for 28 bundling crates, RustSec/OSV lists 685 (3.3%)
 for the crates themselves - for curl-sys 0 of 11,651, libsqlite3-sys 90 of
-1,537, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 285,
+1,620, libssh2-sys 0 of 1,333, libz-sys 0 of 193, expat-sys 0 of 285,
 lzma-sys 0 of 23, openssl-src 449 of 3,658. For curl-sys, expat-sys,
 freetype-sys, hdf5-src, libssh2-sys, lzma-sys and pcre2-sys, every version
 downloaded bundles a library version with advisories. (Whether a build compiles the bundled copy depends on features
@@ -72,7 +72,8 @@ versions and one for libsqlite3-sys 0.30.1.
   library is found).
 - `scripts/build_index.py`: `data/index.tsv`, crate version -> bundled
   library version -> advisories, from curl's own OSV records (libcurl only),
-  SQLite's CVE list, and NVD for the others (all CVEs of the library's NVD
+  SQLite's table of recent CVEs (NVD adds the older ones it does not list),
+  and NVD for the others (all CVEs of the library's NVD
   names, then the version ranges of the configurations that mark the
   library itself vulnerable, evaluated here - NVD's own version match skips
   ranges).
@@ -113,7 +114,7 @@ expat-sys 2.1.6, excerpt):
 ```
 curl-sys 0.4.91+curl-8.22.0 bundles curl 8.22.0: 35 advisories (curl.se/docs/vuln.json): CURL-CVE-2026-107928, ...
   the bundled copy is compiled with the static-curl feature, or when no system libcurl is found (curl-config/pkg-config; vcpkg on Windows)
-libsqlite3-sys 0.41.0 bundles sqlite 3.55.0: no advisories (sqlite.org/cves.html)
+libsqlite3-sys 0.41.0 bundles sqlite 3.55.0: no advisories (sqlite.org/cves.html+NVD)
   the bundled copy is compiled with the bundled (or, on Windows, bundled-windows) feature; bundled-sqlcipher compiles SQLCipher instead
 expat-sys 2.1.6 bundles expat 2.1.0: 60 advisories (NVD): CVE-2012-6702, CVE-2013-0340, ...
   the bundled copy is compiled when pkg-config finds no system expat

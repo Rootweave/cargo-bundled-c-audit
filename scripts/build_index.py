@@ -158,26 +158,28 @@ def semver_affected(version: str, ranges: list[dict]) -> bool:
     return False
 
 
-def sqlite_advisories() -> list[tuple[str, str]]:
-    """(CVE id, first fixed version) from SQLite's own list (https://www.sqlite.org/cves.html); rows without a fixed
-    version (disputed, not a bug in SQLite) are left out."""
+def sqlite_advisories() -> tuple[list[tuple[str, str]], set[str]]:
+    """SQLite's table of recent CVEs (https://www.sqlite.org/cves.html): (CVE id, first fixed version) for the rows with
+    a fixed version, and every CVE the table lists (also those it marks as not a bug, which have no fixed version)."""
     import html
     text = get("https://www.sqlite.org/cves.html").decode("utf-8", "replace")
-    out = []
+    out, listed = [], set()
     for row in re.findall(r"<tr><td valign='top'>(.*?)</tr>", text, re.S):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", "<td>" + row, re.S)]
         cves = re.findall(r"CVE-\d{4}-\d+", cells[0]) if cells else []
+        listed.update(cves)
         if len(cells) >= 2 and cves:  # a row can list several CVEs
             m = re.match(r"(\d+\.\d+\.\d+)", cells[1])
             if m:
                 out += [(c, m.group(1)) for c in cves]
     if len(out) < 10:
         raise RuntimeError("sqlite.org/cves.html: fewer rows than expected (page changed?)")
-    return out
+    return out, listed
 
 
 #: NVD's names for the libraries (vendor:product; several where NVD uses more than one).
 NVD_NAMES = {
+    "sqlite": ["sqlite:sqlite"],
     "expat": ["libexpat_project:libexpat"],
     "freetype": ["freetype:freetype"],
     "zlib": ["zlib:zlib"],
@@ -298,7 +300,7 @@ def main(argv: list[str]) -> int:
     not_compiled = {(l.split("\t")[0], l.split("\t")[1]) for l in open(os.path.join(ROOT, "data", "not-compiled.tsv"), encoding="utf-8")
                     if l.strip() and not l.startswith("#")}
     curl = curl_advisories()
-    sqlite = sqlite_advisories()
+    sqlite, sqlite_listed = sqlite_advisories()
     openssl_eol = openssl_end_of_life()
     today = time.strftime("%Y-%m-%d", time.gmtime())
     nvd_path = os.path.join(cache, "nvd-cache.json")
@@ -350,12 +352,14 @@ def main(argv: list[str]) -> int:
                                  if (x.get("database_specific") or {}).get("affects") != "tool"
                                  and any(semver_affected(match, a.get("ranges", [])) for a in x.get("affected", [])))
                     source = "curl.se/docs/vuln.json"
+                elif library == "sqlite":
+                    # SQLite's table covers recent CVEs only: NVD adds the ones it does not list (older ones mostly).
+                    ids = sorted({cve for cve, fixed in sqlite if key(match) < key(fixed)}
+                                 | {c for c in nvd_advisories(library, match, nvd_cache) if c not in sqlite_listed})
+                    source = "sqlite.org/cves.html+NVD"
                 elif library in NVD_NAMES:
                     ids = nvd_advisories(library, match, nvd_cache)
                     source = "NVD"
-                elif library == "sqlite":
-                    ids = sorted(cve for cve, fixed in sqlite if key(match) < key(fixed))
-                    source = "sqlite.org/cves.html"
                 else:
                     ids, source = [], "unknown"
                 ids = [i for i in ids if (crate, i) not in not_compiled]

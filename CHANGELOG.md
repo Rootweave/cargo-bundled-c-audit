@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 - 2027-01-02
+
+- Fixed: older SQLite versions missed CVEs. SQLite's own table lists recent CVEs only (from late 2019), so CVEs such
+  as CVE-2018-20346 ("Magellan", fixed in 3.26.0) were not reported for libsqlite3-sys versions bundling older SQLite.
+  NVD (`sqlite:sqlite`) now adds the CVEs the table does not list (128 CVE x crate version pairs); the advisory source
+  reads `sqlite.org/cves.html+NVD`.
+- Measured again: 20,909 CVE x crate version pairs in the index; RustSec/OSV lists 685 of them.
+- Left out for libsqlite3-sys: CVE-2019-19317 (never in an official SQLite release) and CVE-2020-11656 (only with
+  `-DSQLITE_DEBUG`, which its build does not set), as SQLite's table says.
+
 ## 0.1.1 - 2027-01-02
 
 - Fixed: advisories of library parts the crates do not build were reported (228 CVE x crate version pairs, 12 crate
